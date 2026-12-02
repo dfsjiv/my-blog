@@ -10,7 +10,9 @@ function fixture({ reduced = false, route = 'home', states = [], pendingSettings
   const slides = Array.from({ length: 4 }, (_, i) => ({ dataset: { backgroundUrl: 'hero-' + (i + 1) }, style: {},
     active: i === 0, classList: { toggle(_, on) { slides[i].active = on; }, remove(){slides[i].active=false;} } }));
   const body = { classList: { contains: () => true } };
-  const shell = { dataset: { route }, querySelector: () => ({ querySelectorAll: selector => selector === '[data-custom-background]' ? [] : slides }) };
+  const intro = { hidden: true };
+  const container = { querySelectorAll: selector => selector === '[data-custom-background]' ? [] : slides };
+  const shell = { dataset: { route }, querySelector: selector => selector === '.knowledge-intro' ? intro : container };
   let nextTimer = 0, backgroundRequests = 0;
   const context = { shell, heroSlides: slides, heroCarouselRefresh: null, console:{error(){}},
     Image: class { constructor() { images.push(this); } },
@@ -23,12 +25,14 @@ function fixture({ reduced = false, route = 'home', states = [], pendingSettings
       setTimeout: fn => { deadlines.set(++nextTimer, fn); return nextTimer; }, clearTimeout: id => deadlines.delete(id) }
   };
   vm.createContext(context); vm.runInContext(setup + '\nsetupHeroCarousel();', context);
-  return { context, images, intervals, deadlines, observers, slides, backgroundRequests: () => backgroundRequests };
+  return { context, images, intervals, deadlines, observers, slides, intro, backgroundRequests: () => backgroundRequests };
 }
 test('only current and next hero images load; leaving home stops carousel work', async () => {
   const f = fixture(); await flush();
   assert.equal(f.images.length, 1);
+  assert.equal(f.intro.hidden, true);
   f.images[0].onload(); await flush();
+  assert.equal(f.intro.hidden, false);
   assert.equal(f.images.length, 2);
   assert.deepEqual(f.images.map(i => i.src), ['hero-1','hero-2']);
   f.images[1].onload(); await flush();
@@ -50,7 +54,24 @@ test('reduced motion loads only the displayed photo; failed images do not replac
   assert.equal(reduced.images.length, 1); assert.equal(reduced.intervals.size, 0);
   const f = fixture(); await flush();
   for (let i = 0; i < 4; i++) { f.images[i].onerror(); await flush(); }
-  assert.equal(f.slides.filter(slide => slide.active).length, 0,'broken photos must leave the neutral background visible');
+  assert.equal(f.slides.filter(slide => slide.active).length, 0);
+  assert.equal(f.intro.hidden, true);
+  assert.equal(f.intervals.size, 0);
+});
+
+test('removing the last visible photo collapses the banner and restoring it reveals it again', async () => {
+  const states = [];
+  const f = fixture({ states }); await flush();
+  f.images[0].onload(); await flush();
+  assert.equal(f.intro.hidden, false);
+  for (let i = 1; i <= 4; i++) states.push({ key: 'builtin-' + i, state: 'removed' });
+  await f.context.heroCarouselRefresh();
+  assert.equal(f.intro.hidden, true);
+  assert.equal(f.intervals.size, 0);
+  states[0].state = 'active';
+  await f.context.heroCarouselRefresh(); await flush();
+  assert.equal(f.intro.hidden, false);
+  assert.equal(f.slides[0].active, true);
 });
 
 test('availability is known before any image request; removed and paused originals never preload',async()=>{

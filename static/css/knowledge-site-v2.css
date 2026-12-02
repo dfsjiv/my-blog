@@ -4013,6 +4013,16 @@ body.auth-elegant .knowledge-site {
 
 .knowledge-hero-slide[hidden] { display: none !important; }
 
+.knowledge-intro[hidden] { display: none; }
+
+.knowledge-site[data-route="home"]:has(.knowledge-intro[hidden]) > .knowledge-header {
+  position: sticky;
+}
+
+.knowledge-intro[hidden] + .knowledge-layout {
+  margin-top: 0;
+}
+
 .knowledge-hero-slide.is-active {
   opacity: 1;
 }

@@ -94,7 +94,8 @@
   }
 
   function setupHeroCarousel() {
-    if (heroSlides.length < 2) return;
+    const intro = shell.querySelector('.knowledge-intro');
+    if (!intro) return;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let activeIndex = 0;
     let timer = 0;
@@ -109,7 +110,8 @@
 
     function ensureSlideImage(slide) {
       const url = slide?.dataset.backgroundUrl;
-      if (!url || slide.dataset.backgroundReady === 'true') return Promise.resolve(true);
+      if (!url) return Promise.resolve(false);
+      if (slide.dataset.backgroundReady === 'true') return Promise.resolve(true);
       if (slide._backgroundPromise) return slide._backgroundPromise;
       slide._backgroundPromise = new Promise(function (resolve) {
         const image = new Image();
@@ -140,17 +142,29 @@
       let attempts = 0;
       while (attempts < heroSlides.length) {
         const candidate = heroSlides[nextIndex];
-        if (candidate.dataset.backgroundFailed !== 'true' && await ensureSlideImage(candidate)) break;
+        const loaded = candidate.dataset.backgroundFailed !== 'true' && await ensureSlideImage(candidate);
+        if (sequence !== slideSequence || !isHomeVisible()) return;
+        if (loaded) break;
         nextIndex = (nextIndex + 1) % heroSlides.length;
         attempts += 1;
       }
-      if (attempts >= heroSlides.length || sequence !== slideSequence || !isHomeVisible()) return;
+      if (attempts >= heroSlides.length) {
+        intro.hidden = true;
+        stop();
+        return;
+      }
       activeIndex = nextIndex;
       heroSlides.forEach(function (slide, slideIndex) {
         slide.classList.toggle('is-active', slideIndex === activeIndex);
       });
+      intro.hidden = false;
       const following = heroSlides[(activeIndex + 1) % heroSlides.length];
       if (!reducedMotion.matches) void ensureSlideImage(following);
+      if (!timer && !reducedMotion.matches && heroSlides.length > 1) {
+        timer = window.setInterval(function () {
+          void showSlide((activeIndex + 1) % heroSlides.length);
+        }, 7000);
+      }
     }
 
     function stop() {
@@ -168,10 +182,6 @@
       }
       if (!queueReady || !heroSlides.length) return;
       void showSlide(activeIndex);
-      if (reducedMotion.matches || heroSlides.length < 2) return;
-      timer = window.setInterval(function () {
-        void showSlide((activeIndex + 1) % heroSlides.length);
-      }, 7000);
     }
 
     document.addEventListener('visibilitychange', start);
@@ -211,6 +221,7 @@
           container.appendChild(slide);
         });
         heroSlides = Array.from(container.querySelectorAll('[data-knowledge-hero-slide]')).filter(slide=>!slide.hidden);
+        intro.hidden = true;
         queueReady = true;
         backgroundsRequested = true;
         if (activeIndex >= heroSlides.length) activeIndex = 0;

@@ -11,7 +11,8 @@ Built-in images are managed too: pause, remove from the queue, or restore them
 from the collapsed removed list. Deletion has an inline confirmation and cancel.
 Crop settings survive removal and restoration. Image source files remain available
 for undo, but removed/paused originals are neither displayed nor preloaded. An
-empty queue stays empty on reload and uses the neutral background. Existing
+empty queue stays empty on reload. The homepage shows the archive directly below
+the navigation and reveals the banner and waves only when a photo loads. Existing
 custom background ordering, enable/disable, upload and deletion remain unchanged.
 Older custom focal settings (left/center/right) are honored until new settings are
 saved. Adjustments take effect after Save, including carousel refresh in the same
