@@ -585,9 +585,9 @@
 
       function buildPostUrl(post) {
         if (post && post.slug) {
-          return `${MAIN_ORIGIN}/?knowledge=post&slug=${encodeURIComponent(post.slug)}`;
+          return `/post?slug=${encodeURIComponent(post.slug)}`;
         }
-        return MAIN_ORIGIN;
+        return '/';
       }
 
       function matchesCategory(post, catId) {

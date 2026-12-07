@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reading · Zhen Codes</title>
+  <meta name="description" content="Article reading room for Zhen Codes." />
+  <link rel="icon" href="https://lilinzheng.top/favicon.ico" type="image/x-icon" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://lilinzheng.top/assets/vendor/katex/katex.min.css" />
+  <style>
+    :root,
+    html[data-theme="dark"] {
+      --bg: #161513;
+      --bg-surface: #1E1C19;
+      --bg-code: #11100E;
+      --ink: #E6E0D4;
+      --ink-soft: #968E82;
+      --ink-faint: rgba(230, 224, 212, 0.28);
+      --moss: #8AA88F;
+      --clay: #C9866A;
+      --hairline: rgba(230, 224, 212, 0.12);
+      --serif: "Noto Serif SC", "Songti SC", "STSong", serif;
+      --en: "Cormorant Garamond", Georgia, serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #F8F5EE;
+      --bg-surface: #EFEAE0;
+      --bg-code: #23201D;
+      --ink: #2A2622;
+      --ink-soft: #756E65;
+      --ink-faint: rgba(42, 38, 34, 0.32);
+      --moss: #3B5241;
+      --clay: #A45D43;
+      --hairline: rgba(42, 38, 34, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--serif);
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Standalone Free HTML Mode */
+    body.is-standalone {
+      overflow: hidden;
+      height: 100vh;
+    }
+    body.is-standalone .zine-top,
+    body.is-standalone .article-shell,
+    body.is-standalone .guestbook,
+    body.is-standalone .corner-toc {
+      display: none !important;
+    }
+    .standalone-stage {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--bg);
+    }
+    body.is-standalone .standalone-stage {
+      display: block;
+    }
+    .standalone-stage iframe.article-layout-frame {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    /* Quiet Header */
+    .zine-top {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 40px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .zine-brand {
+      text-decoration: none;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    .zine-brand .cn { font-size: 18px; font-weight: 600; letter-spacing: 0.2em; }
+    .zine-brand .en { font-family: var(--en); font-style: italic; font-size: 18px; color: var(--ink-soft); }
+    .zine-right { display: flex; align-items: baseline; gap: 32px; flex-wrap: wrap; }
+    .zine-links { display: flex; gap: 28px; font-size: 13px; letter-spacing: 0.12em; align-items: baseline; }
+    .zine-links a,
+    .zine-controls button {
+      background: none; border: none; padding: 0; font-family: inherit; font-size: inherit;
+      letter-spacing: inherit; color: var(--ink-soft); text-decoration: none; cursor: pointer;
+      transition: color 0.18s;
+    }
+    .zine-links a:hover, .zine-controls button:hover { color: var(--ink); }
+    .zine-controls {
+      display: flex; align-items: baseline; gap: 14px;
+      padding-left: 20px; border-left: 1px solid var(--hairline);
+      font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.06em;
+    }
+    .zine-controls .lang-active { color: var(--moss); }
+    #readerAccount {
+      color: var(--ink-soft);
+      max-width: 18ch;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Article Shell */
+    .article-shell {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 40px 96px;
+    }
+
+    .article-head {
+      max-width: 720px;
+      margin: 24px auto 56px;
+      padding-bottom: 36px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .article-kicker {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--moss);
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .article-kicker .sep { color: var(--ink-faint); }
+    .article-kicker .date { font-family: var(--en); letter-spacing: 0.06em; text-transform: none; color: var(--ink-soft); font-size: 14px; }
+    .article-title {
+      margin: 0 0 22px;
+      font-size: clamp(28px, 4vw, 42px);
+      font-weight: 400;
+      line-height: 1.38;
+      letter-spacing: 0.03em;
+    }
+    .article-summary {
+      margin: 0 0 20px;
+      font-size: 15.5px;
+      line-height: 1.95;
+      color: var(--ink-soft);
+      font-weight: 300;
+    }
+    .article-meta-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-soft);
+      letter-spacing: 0.06em;
+    }
+    .article-tags { display: flex; gap: 12px; flex-wrap: wrap; }
+    .article-tags span { color: var(--ink-soft); }
+    .article-tags span::before { content: "#"; color: var(--moss); margin-right: 2px; }
+
+    .article-cover {
+      display: block;
+      width: 100%;
+      max-height: 460px;
+      object-fit: cover;
+      margin: 0 auto 48px;
+    }
+
+    /* Custom Layout Stage */
+    .custom-stage {
+      width: 100%;
+      margin: 0 auto;
+    }
+    .custom-stage.article-layout-viewport {
+      width: var(--article-viewport-width, 100vw);
+      margin-left: calc(50% - var(--article-viewport-width, 100vw) / 2);
+    }
+    .custom-stage iframe.article-layout-frame {
+      width: 100%;
+      min-height: 320px;
+      border: 0;
+      display: block;
+    }
+
+    .mode-notice {
+      max-width: 720px;
+      margin: 0 auto 28px;
+      padding: 12px 16px;
+      border: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      font-size: 12.5px;
+      color: var(--ink-soft);
+      flex-wrap: wrap;
+    }
+    .mode-notice-actions { display: flex; gap: 14px; }
+    .mode-notice button {
+      background: none;
+      border: 1px solid var(--hairline);
+      color: var(--ink);
+      padding: 4px 12px;
+      font-family: var(--mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+    .mode-notice button:hover { border-color: var(--moss); color: var(--moss); }
+
+    /* Prose Body */
+    .book-body {
+      max-width: 720px;
+      margin: 0 auto;
+      font-size: 16.5px;
+      line-height: 2.1;
+      letter-spacing: 0.03em;
+      font-weight: 300;
+      overflow-wrap: anywhere;
+    }
+    .book-body p { margin: 0 0 26px; }
+    .book-body h1, .book-body h2, .book-body h3, .book-body h4 {
+      font-weight: 600;
+      color: var(--ink);
+      letter-spacing: 0.04em;
+      line-height: 1.45;
+    }
+    .book-body h2 {
+      margin: 56px 0 22px;
+      font-size: 22px;
+      position: relative;
+      padding-left: 18px;
+    }
+    .book-body h2::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 11px;
+      width: 6px;
+      height: 6px;
+      background: var(--moss);
+      transform: rotate(45deg);
+    }
+    .book-body h3 { margin: 40px 0 16px; font-size: 18.5px; }
+    .book-body a {
+      color: var(--moss);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(138, 168, 143, 0.4);
+    }
+    .book-body a:hover { border-bottom-color: var(--moss); }
+    .book-body blockquote {
+      margin: 34px 0;
+      padding: 18px 24px;
+      background: var(--bg-surface);
+      border-left: 2px solid var(--moss);
+      color: var(--ink-soft);
+    }
+    .book-body blockquote p:last-child { margin-bottom: 0; }
+    .book-body pre {
+      margin: 32px 0;
+      background: var(--bg-code);
+      color: #EAE4D9;
+      padding: 20px 22px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.8;
+      letter-spacing: 0;
+      border: 1px solid var(--hairline);
+    }
+    .book-body code {
+      font-family: var(--mono);
+      font-size: 0.88em;
+      letter-spacing: 0;
+    }
+    .book-body :not(pre) > code {
+      background: var(--bg-surface);
+      padding: 2px 6px;
+      color: var(--clay);
+    }
+    .book-body img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 28px auto;
+    }
+    .book-body table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 28px 0;
+      font-size: 14.5px;
+      display: block;
+      overflow-x: auto;
+    }
+    .book-body th, .book-body td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--hairline);
+      text-align: left;
+    }
+    .book-body th { color: var(--moss); font-weight: 600; }
+    .book-body hr {
+      border: none;
+      border-top: 1px solid var(--hairline);
+      margin: 44px 0;
+    }
+    .book-body ul, .book-body ol {
+      padding-left: 24px;
+      margin: 0 0 26px;
+    }
+    .book-body li { margin-bottom: 8px; }
+    .hljs-keyword, .hljs-type { color: #D99B78; }
+    .hljs-comment { color: #7C776E; font-style: italic; }
+    .hljs-string, .hljs-meta { color: #9FBF86; }
+    .hljs-number, .hljs-literal { color: #D89BAC; }
+    .hljs-title, .hljs-function { color: #8AA88F; }
+
+    /* Guestbook Comments Band */
+    .guestbook {
+      background: var(--bg-surface);
+      border-top: 1px solid var(--hairline);
+      padding: 76px 40px 128px;
+    }
+    .guestbook-inner {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .guestbook-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 32px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .guestbook-head h3 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+    }
+    .guestbook-head span {
+      font-family: var(--en);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--ink-soft);
+    }
+    .comment-note {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 16px 20px;
+      border: 1px solid var(--hairline);
+      margin-bottom: 32px;
+      font-size: 13.5px;
+      color: var(--ink-soft);
+      flex-wrap: wrap;
+    }
+    .comment-note a {
+      color: var(--moss);
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      border-bottom: 1px solid transparent;
+    }
+    .comment-note a:hover { border-bottom-color: var(--moss); }
+
+    .note-entry {
+      padding: 24px 0;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .note-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .note-name { font-weight: 600; letter-spacing: 0.04em; color: var(--ink); }
+    .note-tag { font-family: var(--mono); font-size: 10.5px; color: var(--clay); letter-spacing: 0.08em; }
+    .note-date { margin-left: auto; font-family: var(--en); font-size: 13.5px; color: var(--ink-soft); }
+    .note-text {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.9;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .note-replies {
+      margin-top: 16px;
+      margin-left: 22px;
+      padding-left: 20px;
+      border-left: 1px solid rgba(138, 168, 143, 0.35);
+    }
+    .note-replies .note-entry {
+      padding: 14px 0 0;
+      border-bottom: none;
+    }
+
+    /* Corner TOC Drawer */
+    .corner-toc {
+      position: fixed;
+      left: 28px;
+      bottom: 24px;
+      z-index: 60;
+    }
+    .corner-toc[hidden] { display: none; }
+    .corner-toc-btn {
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      padding: 8px 16px;
+      font-family: var(--serif);
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      color: var(--ink-soft);
+      cursor: pointer;
+    }
+    .corner-toc-btn:hover { color: var(--ink); border-color: var(--moss); }
+    .corner-toc-panel {
+      display: none;
+      margin-bottom: 10px;
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      padding: 16px 20px;
+      width: 260px;
+      max-height: 50vh;
+      overflow-y: auto;
+    }
+    .corner-toc.open .corner-toc-panel { display: block; }
+    .corner-toc-panel a {
+      display: block;
+      padding: 6px 0;
+      text-decoration: none;
+      color: var(--ink-soft);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .corner-toc-panel a.sub { padding-left: 14px; font-size: 12px; }
+    .corner-toc-panel a:hover { color: var(--moss); }
+
+    /* Standalone Floating Tools */
+    .standalone-tools {
+      position: fixed;
+      right: 24px;
+      bottom: 24px;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+    }
+    .standalone-tools[hidden] { display: none; }
+    .standalone-menu {
+      display: none;
+      flex-direction: column;
+      background: rgba(22, 21, 19, 0.94);
+      border: 1px solid rgba(230, 224, 212, 0.18);
+      padding: 8px;
+      gap: 4px;
+      min-width: 170px;
+    }
+    .standalone-tools.open .standalone-menu { display: flex; }
+    .standalone-menu a,
+    .standalone-menu button {
+      background: none;
+      border: none;
+      color: #E6E0D4;
+      text-decoration: none;
+      text-align: left;
+      padding: 8px 12px;
+      font-family: var(--serif);
+      font-size: 12.5px;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+    }
+    .standalone-menu a:hover,
+    .standalone-menu button:hover { color: #8AA88F; }
+    .standalone-trigger {
+      background: rgba(22, 21, 19, 0.88);
+      color: #E6E0D4;
+      border: 1px solid rgba(230, 224, 212, 0.22);
+      padding: 8px 14px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      cursor: pointer;
+    }
+    .standalone-trigger:hover { border-color: #8AA88F; color: #8AA88F; }
+
+    .status-state {
+      max-width: 720px;
+      margin: 48px auto;
+      padding: 64px 0;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+    }
+
+    @media (max-width: 860px) {
+      .zine-top { padding: 28px 20px 16px; }
+      .article-shell { padding: 16px 20px 80px; }
+      .guestbook { padding: 56px 20px 96px; }
+      .corner-toc { left: 16px; bottom: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="zine-top">
+    <a href="/" class="zine-brand">
+      <span class="cn" data-i18n="brandMain">Zhen Codes</span>
+      <span class="en">Read Edition</span>
+    </a>
+    <div class="zine-right">
+      <nav class="zine-links">
+        <a href="/" data-i18n="navCatalog">← Catalog</a>
+        <a href="https://lilinzheng.top/?knowledge=archives" data-i18n="navArchive">Archive</a>
+        <a href="https://lilinzheng.top" data-i18n="navMain">Main Site</a>
+      </nav>
+      <div class="zine-controls">
+        <span id="readerAccount" hidden></span>
+        <button type="button" id="langToggle" aria-label="Switch language">
+          <span id="langEn" class="lang-active">EN</span> / <span id="langZh">中</span>
+        </button>
+        <button type="button" id="themeToggle" aria-label="Switch theme">Day</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="article-shell" id="articleShell">
+    <div class="status-state" id="loadingState">Loading article…</div>
+  </main>
+
+  <div class="standalone-stage" id="standaloneStage"></div>
+
+  <section class="guestbook" id="guestbook" hidden>
+    <div class="guestbook-inner">
+      <div class="guestbook-head">
+        <h3 data-i18n="commentsTitle">Reader Notes</h3>
+        <span id="commentsCount">0 notes</span>
+      </div>
+      <div class="comment-note">
+        <span data-i18n="commentHint">Want to post a comment or reply? Open this article on the main site to join the discussion.</span>
+        <a id="mainPostLink" href="https://lilinzheng.top" target="_blank" rel="noopener noreferrer" data-i18n="openOnMain">Open on Main Site ↗</a>
+      </div>
+      <div id="commentsList"></div>
+    </div>
+  </section>
+
+  <div class="corner-toc" id="cornerToc" hidden>
+    <div class="corner-toc-panel" id="tocPanel"></div>
+    <button class="corner-toc-btn" id="tocBtn" type="button" data-i18n="tocLabel">Contents</button>
+  </div>
+
+  <div class="standalone-tools" id="standaloneTools" hidden>
+    <div class="standalone-menu">
+      <a href="/" data-i18n="backToCatalog">← Back to Catalog</a>
+      <button type="button" id="switchDefaultBtn" data-i18n="defaultReading">Default Reading &amp; Notes</button>
+      <button type="button" id="toggleJsBtn" data-i18n="disableJs">Disable Page JS</button>
+    </div>
+    <button type="button" class="standalone-trigger" id="standaloneTrigger">···</button>
+  </div>
+
+  <script src="https://lilinzheng.top/assets/vendor/knowledge/marked.umd.js"></script>
+  <script src="https://lilinzheng.top/assets/vendor/knowledge/purify.min.js"></script>
+  <script src="https://lilinzheng.top/static/js/knowledge-markdown.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const MAIN_ORIGIN = 'https://lilinzheng.top';
+      const I18N = {
+        en: {
+          brandMain: 'Zhen Codes',
+          navCatalog: '← Catalog',
+          navArchive: 'Archive',
+          navMain: 'Main Site',
+          themeToLight: 'Day',
+          themeToDark: 'Night',
+          loading: 'Loading article…',
+          missingSlug: 'No article specified. Return to the catalog to choose one.',
+          notFound: 'This article could not be found or is not published.',
+          loadFailed: 'Unable to load this article right now.',
+          commentsTitle: 'Reader Notes',
+          commentHint: 'Want to leave a comment or reply? Open this article on the main site.',
+          openOnMain: 'Discuss on Main Site ↗',
+          noComments: 'No reader notes yet.',
+          commentsCount: (n) => `${n} ${n === 1 ? 'note' : 'notes'}`,
+          tocLabel: 'Contents',
+          backToCatalog: '← Back to Catalog',
+          defaultReading: 'Default Reading & Notes',
+          restoreCustom: 'Restore Custom Page',
+          disableJs: 'Disable Page JS',
+          enableJs: 'Enable Page JS',
+          customNotice: 'Viewing custom article layout in isolated sandbox.',
+          fallbackNotice: 'Viewing plain default layout (custom design paused).',
+          authorBadge: 'AUTHOR',
+          readMinutes: (m) => m ? `${m} min read` : '',
+          catNames: {
+            solution: 'Algorithms',
+            article: 'Engineering',
+            note: 'Study Notes',
+            project: 'Projects',
+            essay: 'Essays'
+          }
+        },
+        zh: {
+          brandMain: '臻写代码',
+          navCatalog: '← 总目',
+          navArchive: '归档',
+          navMain: '返回主站',
+          themeToLight: '昼纸',
+          themeToDark: '墨夜',
+          loading: '正在载入文章…',
+          missingSlug: '未指定文章，请返回总目选择篇目。',
+          notFound: '文章不存在或尚未发布。',
+          loadFailed: '暂时无法载入这篇文章。',
+          commentsTitle: '折页留言簿',
+          commentHint: '想发表评论或参与回复？可前往主站对应文章参与讨论。',
+          openOnMain: '前往主站评论 ↗',
+          noComments: '暂无读者留言。',
+          commentsCount: (n) => `共 ${n} 条留言`,
+          tocLabel: '目次',
+          backToCatalog: '← 返回总目',
+          defaultReading: '默认排版与留言',
+          restoreCustom: '恢复自定义网页',
+          disableJs: '关闭本页 JS',
+          enableJs: '启用本页 JS',
+          customNotice: '当前正在隔离沙箱中呈现本篇自定义排版。',
+          fallbackNotice: '当前已切回默认阅读排版（自定义页面已暂停）。',
+          authorBadge: '作者',
+          readMinutes: (m) => m ? `约 ${m} 分钟` : '',
+          catNames: {
+            solution: '算法题解',
+            article: '技术文章',
+            note: '学习笔记',
+            project: '项目实践',
+            essay: '个人随笔'
+          }
+        }
+      };
+
+      const loadedScripts = new Map();
+      function loadScript(url) {
+        if (loadedScripts.has(url)) return loadedScripts.get(url);
+        const promise = new Promise((resolve, reject) => {
+          const s = document.createElement('script');
+          s.src = url;
+          s.onload = () => resolve();
+          s.onerror = () => reject(new Error('Failed to load ' + url));
+          document.head.appendChild(s);
+        });
+        loadedScripts.set(url, promise);
+        return promise;
+      }
+
+      let lang = readPref('read-lang', 'en');
+      let theme = readPref('read-theme', 'dark');
+      let currentPost = null;
+      let currentComments = [];
+      let forceDefault = false;
+      let allowCustomJs = true;
+      let layoutCleanup = null;
+
+      document.documentElement.dataset.theme = theme;
+
+      function readPref(key, fallback) {
+        try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+      }
+      function writePref(key, value) {
+        try { localStorage.setItem(key, value); } catch {}
+      }
+      function esc(str) {
+        return String(str || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+      }
+      function formatDate(raw) {
+        if (!raw) return '';
+        const d = new Date(raw);
+        if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10);
+        return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+      }
+      function resolveAssetUrl(raw) {
+        if (!raw) return '';
+        try {
+          return new URL(raw, MAIN_ORIGIN + '/').href;
+        } catch {
+          return raw;
+        }
+      }
+
+      function renderStaticI18n() {
+        const dict = I18N[lang];
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (typeof dict[key] === 'string') el.textContent = dict[key];
+        });
+        document.getElementById('langEn').classList.toggle('lang-active', lang === 'en');
+        document.getElementById('langZh').classList.toggle('lang-active', lang === 'zh');
+        document.getElementById('themeToggle').textContent = theme === 'dark' ? dict.themeToLight : dict.themeToDark;
+        document.getElementById('toggleJsBtn').textContent = allowCustomJs ? dict.disableJs : dict.enableJs;
+      }
+
+      function cleanupLayout() {
+        if (typeof layoutCleanup === 'function') {
+          try { layoutCleanup(); } catch {}
+          layoutCleanup = null;
+        }
+        document.body.classList.remove('is-standalone');
+        document.getElementById('standaloneStage').replaceChildren();
+        document.getElementById('standaloneTools').hidden = true;
+        document.getElementById('standaloneTools').classList.remove('open');
+      }
+
+      function buildToc(container) {
+        const headings = Array.from(container.querySelectorAll('h2, h3'));
+        const toc = document.getElementById('cornerToc');
+        const panel = document.getElementById('tocPanel');
+        if (headings.length < 2) {
+          toc.hidden = true;
+          return;
+        }
+        panel.innerHTML = '';
+        headings.forEach((h, i) => {
+          if (!h.id) h.id = 'sec-' + (i + 1);
+          const a = document.createElement('a');
+          a.href = '#' + h.id;
+          a.textContent = h.textContent.trim();
+          if (h.tagName === 'H3') a.className = 'sub';
+          a.addEventListener('click', () => toc.classList.remove('open'));
+          panel.appendChild(a);
+        });
+        toc.hidden = false;
+      }
+
+      function fixRelativeMedia(container) {
+        container.querySelectorAll('img[src]').forEach(img => {
+          const raw = img.getAttribute('src') || '';
+          if (raw.startsWith('/')) img.src = resolveAssetUrl(raw);
+        });
+      }
+
+      async function enhanceDefaultBody(container) {
+        fixRelativeMedia(container);
+        if (container.querySelector('pre code')) {
+          try {
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-libraries.bundle.js');
+            if (window.hljs) {
+              container.querySelectorAll('pre code').forEach(block => {
+                try { window.hljs.highlightElement(block); } catch {}
+              });
+            }
+          } catch {}
+        }
+        const text = container.textContent || '';
+        if (/\\[\[(]|\$/.test(text)) {
+          try {
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/katex/katex.min.js');
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/katex/auto-render.min.js');
+            if (typeof window.renderMathInElement === 'function') {
+              window.renderMathInElement(container, {
+                delimiters: [
+                  { left: '$$', right: '$$', display: true },
+                  { left: '$', right: '$', display: false },
+                  { left: '\\[', right: '\\]', display: true },
+                  { left: '\\(', right: '\\)', display: false }
+                ],
+                throwOnError: false
+              });
+            }
+          } catch {}
+        }
+        buildToc(container);
+      }
+
+      function buildHeaderHtml(post) {
+        const dict = I18N[lang];
+        const catText = dict.catNames[post.type] || post.category || 'Article';
+        const dateText = formatDate(post.publishedAt || post.createdAt);
+        const minsText = dict.readMinutes(post.readingTimeMinutes);
+        const tags = Array.isArray(post.tags)
+          ? post.tags.map(t => typeof t === 'string' ? t : t?.name || '').filter(Boolean)
+          : [];
+        const coverHtml = post.coverUrl
+          ? `<img class="article-cover" src="${esc(resolveAssetUrl(post.coverUrl))}" alt="" />`
+          : '';
+        return `
+          <header class="article-head">
+            <div class="article-kicker">
+              <span>${esc(catText)}</span>
+              ${dateText ? `<span class="sep">·</span><span class="date">${esc(dateText)}</span>` : ''}
+              ${minsText ? `<span class="sep">·</span><span class="date">${esc(minsText)}</span>` : ''}
+            </div>
+            <h1 class="article-title">${esc(post.title || 'Untitled')}</h1>
+            ${post.summary ? `<p class="article-summary">${esc(post.summary)}</p>` : ''}
+            <div class="article-meta-bar">
+              <span>${esc(post.author || 'Zhen')}</span>
+              <div class="article-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+            </div>
+          </header>
+          ${coverHtml}
+        `;
+      }
+
+      async function renderPost() {
+        if (!currentPost) return;
+        cleanupLayout();
+        renderStaticI18n();
+
+        const dict = I18N[lang];
+        const shell = document.getElementById('articleShell');
+        const guestbook = document.getElementById('guestbook');
+        const toc = document.getElementById('cornerToc');
+        toc.hidden = true;
+
+        const design = currentPost.articleLayout;
+        const hasCustom = design && (design.mode === 'custom' || design.mode === 'free');
+        const normalizedPost = {
+          ...currentPost,
+          coverUrl: currentPost.coverUrl ? resolveAssetUrl(currentPost.coverUrl) : ''
+        };
+
+        document.title = `${currentPost.title || 'Article'} · Zhen Codes`;
+        document.getElementById('mainPostLink').href =
+          `${MAIN_ORIGIN}/?knowledge=post&slug=${encodeURIComponent(currentPost.slug)}`;
+
+        // Mode 1: Fully Free HTML (Standalone Full Viewport Sandbox)
+        if (hasCustom && design.mode === 'free' && !forceDefault) {
+          try {
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-layout.bundle.js');
+            if (window.KnowledgeArticleLayout?.mount) {
+              document.body.classList.add('is-standalone');
+              guestbook.hidden = true;
+              const stage = document.getElementById('standaloneStage');
+              document.getElementById('standaloneTools').hidden = false;
+              layoutCleanup = await window.KnowledgeArticleLayout.mount(stage, {
+                design,
+                post: normalizedPost,
+                scripts: allowCustomJs,
+                standalone: true,
+                assetOrigin: MAIN_ORIGIN
+              });
+              return;
+            }
+          } catch (err) {
+            console.warn('Standalone layout fallback:', err);
+          }
+        }
+
+        // Mode 2: Custom Layout inside Read Shell
+        if (hasCustom && design.mode === 'custom' && !forceDefault) {
+          try {
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-layout.bundle.js');
+            if (window.KnowledgeArticleLayout?.mount) {
+              shell.innerHTML = `
+                <div class="mode-notice">
+                  <span>${esc(dict.customNotice)}</span>
+                  <div class="mode-notice-actions">
+                    <button type="button" id="inlineToggleJs">${esc(allowCustomJs ? dict.disableJs : dict.enableJs)}</button>
+                    <button type="button" id="inlineDefaultBtn">${esc(dict.defaultReading)}</button>
+                  </div>
+                </div>
+                <div class="custom-stage" id="customStage"></div>
+              `;
+              document.getElementById('inlineToggleJs').addEventListener('click', () => {
+                allowCustomJs = !allowCustomJs;
+                renderPost();
+              });
+              document.getElementById('inlineDefaultBtn').addEventListener('click', () => {
+                forceDefault = true;
+                renderPost();
+              });
+              guestbook.hidden = false;
+              layoutCleanup = await window.KnowledgeArticleLayout.mount(
+                document.getElementById('customStage'),
+                {
+                  design,
+                  post: normalizedPost,
+                  scripts: allowCustomJs,
+                  standalone: false,
+                  assetOrigin: MAIN_ORIGIN
+                }
+              );
+              renderComments();
+              return;
+            }
+          } catch (err) {
+            console.warn('Custom layout fallback:', err);
+          }
+        }
+
+        // Mode 3: Default Editorial Zine Reading
+        const restoreBar = hasCustom ? `
+          <div class="mode-notice">
+            <span>${esc(dict.fallbackNotice)}</span>
+            <div class="mode-notice-actions">
+              <button type="button" id="restoreCustomBtn">${esc(dict.restoreCustom)}</button>
+            </div>
+          </div>
+        ` : '';
+
+        shell.innerHTML = `${restoreBar}${buildHeaderHtml(currentPost)}<article class="book-body" id="bookBody"></article>`;
+        if (hasCustom) {
+          document.getElementById('restoreCustomBtn').addEventListener('click', () => {
+            forceDefault = false;
+            renderPost();
+          });
+        }
+
+        const bodyEl = document.getElementById('bookBody');
+        const markdownSource = currentPost.contentMarkdown || currentPost.content || '';
+        if (hasCustom && design.mode === 'free' && !markdownSource.trim() && window.KnowledgeArticleLayout?.articleHtmlText) {
+          bodyEl.textContent = window.KnowledgeArticleLayout.articleHtmlText(design.html || '');
+        } else if (currentPost.contentFormat === 'html' && window.KnowledgeMarkdown?.renderHtml) {
+          window.KnowledgeMarkdown.renderHtml(currentPost.originalContent || markdownSource, bodyEl);
+        } else if (window.KnowledgeMarkdown?.render) {
+          window.KnowledgeMarkdown.render(markdownSource, bodyEl);
+        } else {
+          bodyEl.textContent = markdownSource;
+        }
+
+        guestbook.hidden = false;
+        renderComments();
+        await enhanceDefaultBody(bodyEl);
+      }
+
+      function countComments(tree) {
+        return tree.reduce((sum, c) => sum + 1 + (Array.isArray(c.replies) ? c.replies.length : 0), 0);
+      }
+
+      function renderCommentItem(c) {
+        const dict = I18N[lang];
+        const isAuthor = c.authorRole === 'admin';
+        const repliesHtml = Array.isArray(c.replies) && c.replies.length
+          ? `<div class="note-replies">${c.replies.map(renderCommentItem).join('')}</div>`
+          : '';
+        return `
+          <div class="note-entry">
+            <div class="note-meta">
+              <span class="note-name">${esc(c.authorUsername || 'Reader')}</span>
+              ${isAuthor ? `<span class="note-tag">${esc(dict.authorBadge)}</span>` : ''}
+              <span class="note-date">${esc(formatDate(c.createdAt))}</span>
+            </div>
+            <p class="note-text">${esc(c.content)}</p>
+            ${repliesHtml}
+          </div>
+        `;
+      }
+
+      function renderComments() {
+        const dict = I18N[lang];
+        const total = countComments(currentComments);
+        document.getElementById('commentsCount').textContent = dict.commentsCount(total);
+        const listEl = document.getElementById('commentsList');
+        if (!currentComments.length) {
+          listEl.innerHTML = `<div class="status-state" style="margin:0;border:none;padding:36px 0">${esc(dict.noComments)}</div>`;
+          return;
+        }
+        listEl.innerHTML = currentComments.map(renderCommentItem).join('');
+      }
+
+      async function loadComments(post) {
+        const source = post.source === 'legacy-blog' ? 'legacy-blog' : 'knowledge';
+        const postId = post.sourceId ?? post.id;
+        if (!postId) return;
+        try {
+          const res = await fetch(`${MAIN_ORIGIN}/api/knowledge/post-comments/${source}/${encodeURIComponent(postId)}`, {
+            headers: { Accept: 'application/json' }
+          });
+          if (!res.ok) return;
+          const payload = await res.json();
+          if (Array.isArray(payload?.data?.comments)) {
+            currentComments = payload.data.comments;
+            renderComments();
+          }
+        } catch {}
+      }
+
+      async function loadArticle() {
+        renderStaticI18n();
+        const dict = I18N[lang];
+        const slug = new URLSearchParams(window.location.search).get('slug');
+        const shell = document.getElementById('articleShell');
+        if (!slug) {
+          shell.innerHTML = `<div class="status-state">${esc(dict.missingSlug)}</div>`;
+          return;
+        }
+        shell.innerHTML = `<div class="status-state">${esc(dict.loading)}</div>`;
+        try {
+          const res = await fetch(`${MAIN_ORIGIN}/api/knowledge/posts/${encodeURIComponent(slug)}`, {
+            headers: { Accept: 'application/json' }
+          });
+          if (res.status === 404) {
+            shell.innerHTML = `<div class="status-state">${esc(dict.notFound)}</div>`;
+            return;
+          }
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const payload = await res.json();
+          const post = payload?.data?.post;
+          if (!post) throw new Error('Missing post payload');
+          currentPost = post;
+          await renderPost();
+          loadComments(post);
+        } catch (err) {
+          console.error('Failed to load article:', err);
+          shell.innerHTML = `<div class="status-state">${esc(dict.loadFailed)}</div>`;
+        }
+      }
+
+      // Shared reader identity (matches GPT's /api/me Cookie check)
+      const account = document.getElementById('readerAccount');
+      async function refreshIdentity() {
+        try {
+          const res = await fetch(MAIN_ORIGIN + '/api/me', {
+            credentials: 'include',
+            cache: 'no-store',
+            headers: { Accept: 'application/json' }
+          });
+          if (res.ok) {
+            const session = await res.json();
+            const remaining = Date.parse(session.expiresAt) - Date.now();
+            if (remaining > 0 && typeof session.user?.username === 'string') {
+              account.textContent = session.user.username;
+              account.hidden = false;
+              return;
+            }
+          }
+        } catch {}
+        account.textContent = '';
+        account.hidden = true;
+      }
+
+      document.getElementById('langToggle').addEventListener('click', () => {
+        lang = lang === 'en' ? 'zh' : 'en';
+        writePref('read-lang', lang);
+        renderStaticI18n();
+        if (currentPost) {
+          if (document.body.classList.contains('is-standalone')) return;
+          renderPost();
+        }
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        theme = theme === 'dark' ? 'light' : 'dark';
+        writePref('read-theme', theme);
+        document.documentElement.dataset.theme = theme;
+        renderStaticI18n();
+      });
+
+      document.getElementById('tocBtn').addEventListener('click', () => {
+        document.getElementById('cornerToc').classList.toggle('open');
+      });
+
+      document.getElementById('standaloneTrigger').addEventListener('click', () => {
+        document.getElementById('standaloneTools').classList.toggle('open');
+      });
+      document.getElementById('switchDefaultBtn').addEventListener('click', () => {
+        forceDefault = true;
+        renderPost();
+      });
+      document.getElementById('toggleJsBtn').addEventListener('click', () => {
+        allowCustomJs = !allowCustomJs;
+        renderPost();
+      });
+
+      window.addEventListener('pageshow', refreshIdentity);
+      refreshIdentity();
+      loadArticle();
+    }());
+  </script>
+</body>
+</html>
