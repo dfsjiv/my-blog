@@ -9,7 +9,7 @@ export { hljs as articleHighlighter };
 
 export async function enhanceArticleMarkup(wrap) {
   if (window.KnowledgeMarkdown?.hasMath(wrap)) {
-    await window.KnowledgeFeatures.ensure('math');
+    if (window.KnowledgeFeatures?.ensure) await window.KnowledgeFeatures.ensure('math');
     window.KnowledgeMarkdown.enhanceMath(wrap);
   }
   wrap.querySelectorAll('pre > code').forEach(code => {

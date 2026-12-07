@@ -923,6 +923,18 @@
         return promise;
       }
 
+      // Lightweight adapter so shared article-layout sandbox can load KaTeX/hljs on demand
+      window.KnowledgeFeatures = {
+        async ensure(name) {
+          if (name === 'math') {
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/katex/katex.min.js');
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/katex/auto-render.min.js');
+          } else if (name === 'articleLibraries') {
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-libraries.bundle.js');
+          }
+        }
+      };
+
       let lang = readPref('read-lang', 'en');
       let theme = readPref('read-theme', 'dark');
       let currentPost = null;
@@ -1249,6 +1261,7 @@
             curtain.classList.remove('is-visible');
           } catch (err) {
             curtain.classList.remove('is-visible');
+            cleanupLayout();
             console.warn('Standalone layout fallback:', err);
           }
         }
