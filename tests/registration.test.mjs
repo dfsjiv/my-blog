@@ -4,6 +4,7 @@ import path from "node:path";
 import test from "node:test";
 import { DatabaseSync } from "node:sqlite";
 import { handleRegistrationRequest } from "../functions/lib/registration.mjs";
+import { onRequest } from "../functions/api/[[path]].js";
 
 const rootDir = path.resolve(import.meta.dirname, "..");
 
@@ -129,6 +130,56 @@ test("registration rejects duplicate usernames case-insensitively", async () => 
     });
     assert.equal(result.response.status, 409);
     assert.equal(result.data.message, "该用户名已存在");
+});
+
+test("reader shares a revocable identity while main-site clients keep their Bearer sessions", async () => {
+    const { sqlite, env } = createEnvironment();
+    const main = "https://lilinzheng.top";
+    const read = "https://read.lilinzheng.top";
+    const call = (path, method, headers, body) => onRequest({
+        env, request: new Request(main + path, { method, headers, body: body && JSON.stringify(body) })
+    });
+    const form = { Origin: main, "Content-Type": "application/json" };
+    const credentials = { username: "reader", password: "test-password" };
+    await addInvitation(sqlite, "TestReader");
+    const registered = await call("/api/register", "POST", form, { ...credentials, invitationCode: "TestReader" });
+    assert.equal(registered.status, 201);
+    assert.equal(registered.headers.getSetCookie().length, 3);
+    const login = await call("/api/login", "POST", form, credentials);
+    const { sessionToken } = await login.json();
+    assert.ok(sessionToken);
+    const [host, shared] = login.headers.getSetCookie();
+    assert.match(host, /^__Host-.*; Path=\/; HttpOnly; Secure;/);
+    assert.doesNotMatch(host, /Domain=/);
+    assert.match(shared, /Domain=\.lilinzheng\.top; Path=\/api\/me; HttpOnly; Secure; SameSite=Lax/);
+    assert.ok(!shared.includes(sessionToken));
+    const hostCookie = host.split(";")[0];
+    const cookie = shared.split(";")[0];
+    const restore = { Origin: main, "X-Zhen-Restore": "1" };
+    const identity = (origin, value = cookie) => call("/api/me", "GET", { Origin: origin, Cookie: value });
+
+    const me = await identity(read);
+    assert.equal(me.headers.get("Access-Control-Allow-Origin"), read);
+    assert.equal(me.headers.get("Access-Control-Allow-Credentials"), "true");
+    assert.match(me.headers.get("Cache-Control"), /no-store/);
+    const info = await me.json();
+    assert.equal(info.user.username, "reader");
+    assert.equal(info.sessionToken, undefined);
+    assert.equal((await identity("https://unknown.lilinzheng.top")).status, 401);
+    assert.equal((await identity(read, cookie + "0")).status, 401);
+    assert.equal((await call("/api/me", "POST", { ...restore, Origin: read, Cookie: hostCookie })).status, 403);
+    assert.equal((await call("/api/me", "POST", { ...restore, Cookie: cookie })).status, 401);
+    const restored = await call("/api/me", "POST", { ...restore, Cookie: hostCookie });
+    assert.equal((await restored.json()).sessionToken, sessionToken);
+    const bearer = { Authorization: "Bearer " + sessionToken };
+    assert.equal((await call("/api/me", "GET", bearer)).status, 200);
+    const migrated = await call("/api/me", "POST", { ...restore, ...bearer });
+    assert.equal(migrated.headers.getSetCookie()[1], shared);
+    const logout = await call("/api/logout", "POST", { ...bearer, Origin: main, Cookie: hostCookie });
+    assert.equal(logout.status, 200);
+    assert.equal(logout.headers.getSetCookie().filter(c => c.includes("1970")).length, 3);
+    assert.equal((await identity(read)).status, 401);
+    assert.equal((await call("/api/me", "GET", bearer)).status, 401);
 });
 
 test("invitation verification locks for two hours after exceeding the limit", async () => {

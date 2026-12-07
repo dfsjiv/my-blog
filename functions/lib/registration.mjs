@@ -3,6 +3,8 @@ import {
     isInvitationCodeAvailable
 } from "./knowledge-invitations.mjs";
 
+import { issueSessionCookies } from "./reader-session.mjs";
+
 const REGISTER_PATH = "/api/register";
 const VERIFY_INVITATION_PATH = "/api/register/invitation";
 const PBKDF2_ITERATIONS = 100000;
@@ -100,12 +102,13 @@ async function registerAccount(request, env, clientKey, jsonResponse) {
 
     await clearAttempts(clientKey, env);
     const session = await createSession(userId, env);
-    return jsonResponse({
+    const response = jsonResponse({
         success: true,
         user: { id: userId, username, role: "user" },
         sessionToken: session.token,
         expiresAt: session.expiresAt
     }, 201);
+    return issueSessionCookies(request, response, session.token, env);
 }
 
 async function readJson(request) {

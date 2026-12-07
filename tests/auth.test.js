@@ -10,15 +10,16 @@ const indexPath = path.join(rootDir, 'index.html');
 const source = fs.readFileSync(authPath, 'utf8');
 const bridgeSource = fs.readFileSync(bridgePath, 'utf8');
 
-function loadAuthModule() {
+function loadAuthModule(origin, cookies = '') {
   const listeners = {};
   const document = {
+    cookie: cookies,
     readyState: 'loading',
     addEventListener(eventName, handler) {
       listeners[eventName] = handler;
     },
   };
-  const window = { document, setTimeout, clearTimeout };
+  const window = { document, location: { origin }, setTimeout, clearTimeout };
   const sandbox = {
     window,
     document,
@@ -96,6 +97,30 @@ function response(status, data, jsonError) {
   assert.ok(BlogAuth);
   assert.strictEqual(BlogAuth.TOKEN_KEY, 'blog_session_token');
   assert.strictEqual(typeof BlogAuth.createAuthManager, 'function');
+
+  {
+    const main = 'https://lilinzheng.top';
+    const storage = createStorage();
+    let request;
+    const manager = loadAuthModule(main, '__Host-zhen_signed_in=1').createAuthManager({
+      storage,
+      fetch: async (url, options) => {
+        request = { url, options };
+        return response(200, {
+          success: true, user: { id: 2, role: 'user', username: 'reader' },
+          sessionToken: 'restored-session',
+        });
+      },
+    });
+    assert.equal(manager.hasStoredToken(), true);
+    assert.equal((await manager.restoreSession()).success, true);
+    assert.equal(request.url, '/api/me');
+    assert.equal(request.options.method, 'POST');
+    assert.equal(request.options.headers['X-Zhen-Restore'], '1');
+    assert.equal(request.options.headers.Authorization, undefined);
+    assert.equal(storage.values.blog_session_token, 'restored-session');
+    assert.equal(loadAuthModule(main).createAuthManager({ storage: createStorage() }).hasStoredToken(), false);
+  }
 
   {
     let fetchCount = 0;
@@ -272,7 +297,7 @@ function response(status, data, jsonError) {
   assert.doesNotMatch(indexHtml, /id="elegantVersionSwitch"/);
   assert.match(indexHtml, /id="logoutButton"/);
   assert.match(indexHtml, /body\.auth-pending > \.login-screen,[\s\S]*body\.auth-pending > \.login-mikutap-frame[\s\S]*display:\s*none/);
-  assert.match(indexHtml, /<script src="\/static\/js\/auth\.js\?v=20261027-request-timeout-1"><\/script>/);
+  assert.match(indexHtml, /<script src="\/static\/js\/auth\.js\?v=20261207-shared-session"><\/script>/);
   assert.match(indexHtml, /<h1>SIGN IN<\/h1>/);
   assert.match(indexHtml, /placeholder="USERNAME"/);
   assert.match(indexHtml, /placeholder="PASSWORD"/);

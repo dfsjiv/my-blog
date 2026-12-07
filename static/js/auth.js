@@ -258,26 +258,35 @@
       return state.user;
     }
 
+    function usesSharedSession() {
+      return window.location?.origin === 'https://lilinzheng.top';
+    }
+
     function hasStoredToken() {
       const token = readStorage(TOKEN_KEY);
-      return typeof token === 'string' && token.length > 0;
+      if (token) return true;
+      if (!usesSharedSession()) return false;
+      // A hint avoids delaying first paint for guests. Identity always comes from the API.
+      return /(?:^|;\s*)__Host-zhen_signed_in=1(?:;|$)/.test(document.cookie);
     }
 
     async function restoreSession() {
       const token = readStorage(TOKEN_KEY);
-      if (!token) {
+      if (!token && !usesSharedSession()) {
         clearState();
         return { success: false, reason: 'no_session' };
       }
 
       state.isRestoring = true;
       try {
-        const data = await apiRequest('/api/me', { token });
+        const data = await apiRequest('/api/me', usesSharedSession()
+          ? { method: 'POST', token, headers: { 'X-Zhen-Restore': '1' } }
+          : { token });
         const user = normalizeAccountUser(data.user);
         if (!user) {
           throw new AuthError('invalid_response', '服务器返回了无法识别的数据');
         }
-        saveAccountSession(token, user, data.expiresAt);
+        saveAccountSession(data.sessionToken || token, user, data.expiresAt);
         return { success: true, user };
       } catch (error) {
         clearState();
@@ -299,10 +308,9 @@
           await apiRequest('/api/logout', { method: 'POST', token });
         }
       } catch (error) {
-        // Server logout is best-effort; local logout must always complete.
-      } finally {
-        clearState();
+        if (usesSharedSession()) throw error;
       }
+      clearState();
     }
 
     function getCurrentUser() {
@@ -497,11 +505,14 @@
       elements.logoutButton.disabled = true;
       try {
         await auth.logout();
+      } catch {
+        window.alert('退出登录未完成，请检查网络后重试。');
+        return;
       } finally {
-        resetDesktopUi();
         elements.logoutButton.disabled = false;
-        showLoginScreen(message || '');
       }
+      resetDesktopUi();
+      showLoginScreen(message || '');
     }
 
     elements.loginForm.addEventListener('submit', async function (event) {

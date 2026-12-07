@@ -1,4 +1,5 @@
 import { getContestsResponse } from "../lib/contests/index.mjs";
+import { MAIN_ORIGIN, READ_ORIGIN, mainSession, issueSessionCookies, expireSessionCookies, readerIdentity } from "../lib/reader-session.mjs";
 import { handleAlgorithmRequest } from "../lib/algorithm-center.mjs";
 import { handleAvatarRequest } from "../lib/profile-avatar.mjs";
 import { handleProfileRequest } from "../lib/user-profile.mjs";
@@ -22,8 +23,8 @@ import {
 } from "../lib/knowledge-comments-api.mjs";
 
 const ALLOWED_ORIGINS = new Set([
-    "https://lilinzheng.top",
-    "https://read.lilinzheng.top",
+    MAIN_ORIGIN,
+    READ_ORIGIN,
     "https://lilinzheng.bbroot.com"
 ]);
 
@@ -100,7 +101,7 @@ export async function onRequest(context) {
            ============================================== */
         else if (
             url.pathname === "/api/me" &&
-            request.method === "GET"
+            (request.method === "GET" || (request.method === "POST" && url.origin === MAIN_ORIGIN))
         ) {
             response = await handleMe(request, env);
         }
@@ -465,7 +466,7 @@ async function handleLogin(request, env) {
         )
         .run();
 
-    return jsonResponse({
+    const response = jsonResponse({
         success: true,
         user: {
             id: user.id,
@@ -475,6 +476,7 @@ async function handleLogin(request, env) {
         sessionToken,
         expiresAt
     });
+    return issueSessionCookies(request, response, sessionToken, env);
 }
 
 
@@ -486,42 +488,44 @@ async function handleLogin(request, env) {
    ========================================================= */
 
 async function handleMe(request, env) {
-    const sessionToken = getBearerToken(request);
-
-    if (!sessionToken) {
-        return jsonResponse(
-            {
-                success: false,
-                message: "未登录"
-            },
-            401
-        );
+    const restore = request.method === "POST";
+    const origin = request.headers.get("Origin");
+    // Only a same-origin POST may restore a legacy main-site client from its host cookie.
+    if (restore && (origin !== MAIN_ORIGIN || request.headers.get("X-Zhen-Restore") !== "1")) {
+        return jsonResponse({ success: false, message: "Forbidden" }, 403);
+    }
+    const hostToken = restore ? mainSession(request) : null;
+    const token = hostToken || getBearerToken(request);
+    let currentUser = null;
+    if (token) {
+        currentUser = await getAuthenticatedUser(token, env);
+    } else if (!restore && new URL(request.url).origin === MAIN_ORIGIN &&
+               (origin === READ_ORIGIN || origin === MAIN_ORIGIN)) {
+        currentUser = await readerIdentity(request, env);
     }
 
-    const currentUser = await getAuthenticatedUser(
-        sessionToken,
-        env
-    );
-
     if (!currentUser) {
-        return jsonResponse(
+        const denied = jsonResponse(
             {
                 success: false,
                 message: "登录已失效"
             },
             401
         );
+        return hostToken ? expireSessionCookies(denied) : denied;
     }
 
-    return jsonResponse({
+    const response = jsonResponse({
         success: true,
         user: {
             id: currentUser.id,
             username: currentUser.username,
             role: currentUser.role
         },
-        expiresAt: currentUser.expires_at
+        expiresAt: currentUser.expires_at,
+        ...(restore ? { sessionToken: token } : {})
     });
+    return restore && !hostToken ? issueSessionCookies(request, response, token, env) : response;
 }
 
 
@@ -555,10 +559,13 @@ async function handleLogout(request, env) {
         .bind(tokenHash)
         .run();
 
-    return jsonResponse({
+    const browserToken = new URL(request.url).origin === MAIN_ORIGIN ? mainSession(request) : null;
+    const response = jsonResponse({
         success: true,
         message: "退出登录成功"
     });
+    return browserToken === sessionToken
+        ? expireSessionCookies(response) : response;
 }
 
 
@@ -1631,6 +1638,14 @@ function addCorsHeaders(
             "Access-Control-Allow-Origin",
             origin
         );
+    }
+
+    const pathname = new URL(request.url).pathname;
+    if (pathname === "/api/me" && origin === READ_ORIGIN && request.method !== "POST") {
+        headers.set("Access-Control-Allow-Credentials", "true");
+    }
+    if (["/api/login", "/api/register", "/api/me", "/api/logout"].includes(pathname)) {
+        headers.set("Cache-Control", "private, no-store");
     }
 
 

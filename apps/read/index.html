@@ -125,6 +125,13 @@
     .zine-controls .lang-active {
       color: var(--moss);
     }
+    #readerAccount {
+      color: var(--ink-soft);
+      max-width: 18ch;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
 
     /* Asymmetric Layout: Left Major Categories + Right Scoped Search & Stream */
     .catalog-grid {
@@ -430,6 +437,7 @@
           <a href="https://lilinzheng.top" data-i18n="navMain">Main Site</a>
         </nav>
         <div class="zine-controls">
+          <span id="readerAccount" hidden></span>
           <button type="button" id="langToggle" aria-label="Switch language">
             <span id="langEn" class="lang-active">EN</span> / <span id="langZh">中</span>
           </button>
@@ -765,6 +773,34 @@
         renderStaticI18n();
       });
 
+      const account = document.getElementById('readerAccount');
+      let identityRequest = 0;
+      let expiryTimer;
+      async function refreshIdentity() {
+        const version = ++identityRequest;
+        let name = '';
+        let remaining = 0;
+        try {
+          const res = await fetch(MAIN_ORIGIN + '/api/me', {
+            credentials: 'include', cache: 'no-store', headers: { Accept: 'application/json' }
+          });
+          if (res.ok) {
+            const session = await res.json();
+            remaining = Date.parse(session.expiresAt) - Date.now();
+            if (remaining > 0 && typeof session.user?.username === 'string') name = session.user.username;
+          }
+        } catch { /* The public catalog also works offline from the account service. */ }
+        if (version !== identityRequest) return;
+        clearTimeout(expiryTimer);
+        account.textContent = name;
+        account.hidden = !name;
+        if (name) expiryTimer = setTimeout(refreshIdentity, remaining);
+      }
+
+      window.addEventListener('pageshow', refreshIdentity);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshIdentity();
+      });
       renderAll();
       loadAllPosts();
     }());
