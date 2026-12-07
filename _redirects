@@ -1,3 +1,4 @@
 /blog.html /pages/blog.html 301
 /gallery.html /pages/gallery.html 301
 /model-test.html /tools/model-test.html 301
+/apps/read/* https://read.lilinzheng.top/:splat 301

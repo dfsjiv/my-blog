@@ -23,6 +23,7 @@ import {
 
 const ALLOWED_ORIGINS = new Set([
     "https://lilinzheng.top",
+    "https://read.lilinzheng.top",
     "https://lilinzheng.bbroot.com"
 ]);
 

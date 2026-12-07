@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zhen Codes · Read Edition</title>
+  <meta name="description" content="Dedicated reading catalog for Zhen Codes — algorithms, engineering notes, projects, and essays." />
+  <link rel="canonical" href="https://read.lilinzheng.top/" />
+  <link rel="icon" href="https://lilinzheng.top/favicon.ico" type="image/x-icon" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+  <style>
+    :root,
+    html[data-theme="dark"] {
+      --bg: #161513;
+      --bg-hover: rgba(230, 224, 212, 0.032);
+      --ink: #E6E0D4;
+      --ink-soft: #968E82;
+      --ink-faint: rgba(230, 224, 212, 0.28);
+      --moss: #8AA88F;
+      --clay: #C9866A;
+      --hairline: rgba(230, 224, 212, 0.12);
+      --serif: "Noto Serif SC", "Songti SC", "STSong", serif;
+      --en: "Cormorant Garamond", Georgia, serif;
+      --mono: "JetBrains Mono", ui-monospace, monospace;
+    }
+
+    html[data-theme="light"] {
+      --bg: #F8F5EE;
+      --bg-hover: rgba(42, 38, 34, 0.03);
+      --ink: #2A2622;
+      --ink-soft: #756E65;
+      --ink-faint: rgba(42, 38, 34, 0.32);
+      --moss: #3B5241;
+      --clay: #A45D43;
+      --hairline: rgba(42, 38, 34, 0.12);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--serif);
+      -webkit-font-smoothing: antialiased;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .page {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 40px 140px;
+    }
+
+    /* Quiet Header */
+    .zine-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 64px;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .zine-brand {
+      text-decoration: none;
+      color: var(--ink);
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+    }
+    .zine-brand .cn {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+    }
+    .zine-brand .en {
+      font-family: var(--en);
+      font-style: italic;
+      font-size: 18px;
+      color: var(--ink-soft);
+      letter-spacing: 0.03em;
+    }
+    .zine-right {
+      display: flex;
+      align-items: baseline;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .zine-links {
+      display: flex;
+      gap: 28px;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      align-items: baseline;
+    }
+    .zine-links a,
+    .zine-controls button {
+      background: none;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: inherit;
+      letter-spacing: inherit;
+      color: var(--ink-soft);
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.18s;
+    }
+    .zine-links a:hover,
+    .zine-links a.active,
+    .zine-controls button:hover {
+      color: var(--ink);
+    }
+    .zine-controls {
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      padding-left: 20px;
+      border-left: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      letter-spacing: 0.06em;
+    }
+    .zine-controls .lang-active {
+      color: var(--moss);
+    }
+
+    /* Asymmetric Layout: Left Major Categories + Right Scoped Search & Stream */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: 196px minmax(0, 1fr);
+      gap: 64px;
+      align-items: start;
+    }
+
+    .catalog-rail {
+      position: sticky;
+      top: 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 36px;
+    }
+    .vertical-title {
+      writing-mode: vertical-rl;
+      font-size: 12.5px;
+      letter-spacing: 0.28em;
+      color: var(--ink-soft);
+      border-right: 1px solid var(--hairline);
+      padding-right: 18px;
+      height: 230px;
+      white-space: nowrap;
+      display: flex;
+      justify-content: space-between;
+    }
+    .vertical-title strong {
+      color: var(--moss);
+      font-weight: 400;
+    }
+
+    .rail-section-label {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 14px;
+    }
+
+    .rail-filters {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .rail-filters button {
+      background: none;
+      border: none;
+      padding: 4px 0;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-family: var(--serif);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      color: var(--ink-soft);
+      cursor: pointer;
+      position: relative;
+      text-align: left;
+      transition: color 0.18s, padding-left 0.18s;
+    }
+    .rail-filters button .cat-count {
+      font-family: var(--en);
+      font-size: 13px;
+      color: var(--ink-faint);
+      letter-spacing: 0;
+    }
+    .rail-filters button:hover {
+      color: var(--ink);
+    }
+    .rail-filters button.active {
+      color: var(--ink);
+      padding-left: 16px;
+    }
+    .rail-filters button.active .cat-count {
+      color: var(--moss);
+    }
+    .rail-filters button.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 50%;
+      width: 6px;
+      height: 6px;
+      background: var(--moss);
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    /* Top-of-Stream Scoped Search Bar */
+    .stream-search-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 8px;
+      transition: border-color 0.2s;
+    }
+    .stream-search-bar:focus-within {
+      border-bottom-color: var(--moss);
+    }
+    .search-field {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .search-icon {
+      width: 15px;
+      height: 15px;
+      color: var(--ink-soft);
+      flex-shrink: 0;
+      transition: color 0.2s;
+    }
+    .stream-search-bar:focus-within .search-icon {
+      color: var(--moss);
+    }
+    .search-scope {
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--moss);
+      padding-right: 12px;
+      border-right: 1px solid var(--hairline);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      outline: none;
+      color: var(--ink);
+      font-family: var(--serif);
+      font-size: 14px;
+      letter-spacing: 0.04em;
+      padding: 2px 0;
+    }
+    .search-input::placeholder {
+      color: var(--ink-soft);
+      opacity: 0.72;
+    }
+    .search-clear {
+      background: none;
+      border: none;
+      padding: 0 4px;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-soft);
+      cursor: pointer;
+      display: none;
+    }
+    .search-clear.visible { display: inline-block; }
+    .search-clear:hover { color: var(--clay); }
+
+    .stream-count {
+      font-family: var(--en);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--ink-soft);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Article Entries */
+    .entry {
+      display: grid;
+      grid-template-columns: 56px minmax(0, 1fr) 124px;
+      gap: 28px;
+      padding: 34px 12px;
+      margin: 0 -12px;
+      border-bottom: 1px solid var(--hairline);
+      text-decoration: none;
+      color: inherit;
+      transition: padding-left 0.2s ease, background 0.2s ease;
+    }
+    .entry:hover {
+      background: var(--bg-hover);
+      padding-left: 22px;
+    }
+    .entry:hover .entry-title { color: var(--moss); }
+    .entry:hover .entry-num { color: var(--clay); }
+
+    .entry-num {
+      font-family: var(--en);
+      font-style: italic;
+      font-size: 24px;
+      line-height: 1.2;
+      color: var(--ink-faint);
+      transition: color 0.2s;
+    }
+    .entry-cat {
+      font-size: 11.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--moss);
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .entry-pinned {
+      color: var(--clay);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+    }
+    .entry-title {
+      margin: 0 0 12px;
+      font-size: 21.5px;
+      font-weight: 400;
+      line-height: 1.5;
+      letter-spacing: 0.03em;
+      color: var(--ink);
+      transition: color 0.2s;
+    }
+    .entry-excerpt {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.95;
+      color: var(--ink-soft);
+      font-weight: 300;
+      letter-spacing: 0.025em;
+    }
+    .entry-aside {
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-family: var(--en);
+      font-size: 14px;
+      color: var(--ink-soft);
+      padding-top: 4px;
+    }
+    .entry-aside .meta-sub {
+      font-family: var(--serif);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: var(--ink-soft);
+    }
+
+    .status-state {
+      padding: 72px 0;
+      text-align: center;
+      color: var(--ink-soft);
+      font-size: 14.5px;
+      letter-spacing: 0.08em;
+      border-bottom: 1px solid var(--hairline);
+      line-height: 2;
+    }
+    .retry-btn {
+      margin-top: 14px;
+      background: none;
+      border: 1px solid var(--hairline);
+      color: var(--ink);
+      padding: 7px 18px;
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .retry-btn:hover { border-color: var(--moss); color: var(--moss); }
+
+    @media (max-width: 860px) {
+      .page { padding: 28px 20px 100px; }
+      .zine-top { margin-bottom: 40px; }
+      .catalog-grid { grid-template-columns: 1fr; gap: 36px; }
+      .catalog-rail { position: static; gap: 24px; }
+      .vertical-title {
+        writing-mode: horizontal-tb;
+        height: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--hairline);
+        padding: 0 0 12px;
+      }
+      .rail-filters { flex-direction: row; flex-wrap: wrap; gap: 10px 20px; }
+      .rail-filters button { width: auto; gap: 6px; }
+      .entry { grid-template-columns: 40px 1fr; gap: 16px; }
+      .entry-aside { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="zine-top">
+      <a href="/" class="zine-brand">
+        <span class="cn" data-i18n="brandMain">Zhen Codes</span>
+        <span class="en">Read Edition</span>
+      </a>
+      <div class="zine-right">
+        <nav class="zine-links">
+          <a href="/" class="active" data-i18n="navCatalog">Catalog</a>
+          <a href="https://lilinzheng.top/?knowledge=archives" data-i18n="navArchive">Archive</a>
+          <a href="https://lilinzheng.top/feed.xml">RSS</a>
+          <a href="https://lilinzheng.top" data-i18n="navMain">Main Site</a>
+        </nav>
+        <div class="zine-controls">
+          <button type="button" id="langToggle" aria-label="Switch language">
+            <span id="langEn" class="lang-active">EN</span> / <span id="langZh">中</span>
+          </button>
+          <button type="button" id="themeToggle" aria-label="Switch theme">Day</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="catalog-grid">
+      <aside class="catalog-rail">
+        <div class="vertical-title">
+          <strong data-i18n="spineTitle">CATALOG</strong>
+          <span data-i18n="spineYear">VOL · 2026</span>
+        </div>
+
+        <div>
+          <div class="rail-section-label" data-i18n="categoriesLabel">Categories</div>
+          <div class="rail-filters" id="filterBar"></div>
+        </div>
+      </aside>
+
+      <section>
+        <div class="stream-search-bar">
+          <div class="search-field">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle>
+              <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+            </svg>
+            <span class="search-scope" id="searchScope">ALL</span>
+            <input id="searchInput" class="search-input" type="search" autocomplete="off" />
+            <button type="button" class="search-clear" id="searchClear" aria-label="Clear search">ESC</button>
+          </div>
+          <span class="stream-count" id="streamCount"></span>
+        </div>
+
+        <div id="zineList"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const MAIN_ORIGIN = 'https://lilinzheng.top';
+      const API_BASE = MAIN_ORIGIN + '/api/knowledge/posts';
+      const PAGE_SIZE = 50;
+
+      const I18N = {
+        en: {
+          brandMain: 'Zhen Codes',
+          navCatalog: 'Catalog',
+          navArchive: 'Archive',
+          navMain: 'Main Site',
+          spineTitle: 'CATALOG',
+          spineYear: 'VOL · 2026',
+          categoriesLabel: 'Categories',
+          themeToLight: 'Day',
+          themeToDark: 'Night',
+          pinned: 'PINNED',
+          loading: 'Loading catalog…',
+          loadError: 'Unable to load articles from lilinzheng.top right now.',
+          retry: 'Retry',
+          searchPlaceholder: (catName) => `Search within ${catName}…`,
+          countText: (shown, total) => shown === total ? `${total} essays` : `${shown} of ${total} essays`,
+          readMinutes: (m) => m ? `${m} min read` : '',
+          emptyInCategory: (catName) => `No published articles in ${catName} yet.`,
+          emptySearch: (catName, kw) => `No articles matching “${kw}” in ${catName}.`
+        },
+        zh: {
+          brandMain: '臻写代码',
+          navCatalog: '总目',
+          navArchive: '归档',
+          navMain: '返回主站',
+          spineTitle: '读本总目',
+          spineYear: '二〇二六 · 辑录',
+          categoriesLabel: '大类索引',
+          themeToLight: '昼纸',
+          themeToDark: '墨夜',
+          pinned: '置顶',
+          loading: '正在载入篇目…',
+          loadError: '暂时无法从 lilinzheng.top 获取文章列表。',
+          retry: '重新载入',
+          searchPlaceholder: (catName) => `在「${catName}」中检索文章…`,
+          countText: (shown, total) => shown === total ? `共 ${total} 篇` : `匹配 ${shown} / ${total} 篇`,
+          readMinutes: (m) => m ? `约 ${m} 分钟` : '',
+          emptyInCategory: (catName) => `「${catName}」暂无已发布文章。`,
+          emptySearch: (catName, kw) => `「${catName}」下未找到包含“${kw}”的文章。`
+        }
+      };
+
+      const CATEGORIES = [
+        { id: 'all', en: 'All Essays', zh: '全部篇目' },
+        { id: 'solution', en: 'Algorithms', zh: '算法题解' },
+        { id: 'article', en: 'Engineering', zh: '技术文章' },
+        { id: 'note', en: 'Study Notes', zh: '学习笔记' },
+        { id: 'project', en: 'Projects', zh: '项目实践' },
+        { id: 'essay', en: 'Essays', zh: '个人随笔' }
+      ];
+
+      let lang = readPref('read-lang', 'en');
+      let theme = readPref('read-theme', 'dark');
+      let activeCat = 'all';
+      let keyword = '';
+      let posts = [];
+      let loading = true;
+      let loadError = false;
+
+      document.documentElement.dataset.theme = theme;
+
+      function readPref(key, fallback) {
+        try {
+          const v = localStorage.getItem(key);
+          return v || fallback;
+        } catch (_) {
+          return fallback;
+        }
+      }
+
+      function writePref(key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (_) {}
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getCatName(catId) {
+        const found = CATEGORIES.find(c => c.id === catId) || CATEGORIES[0];
+        return found[lang];
+      }
+
+      function formatDate(raw) {
+        if (!raw) return '';
+        const d = new Date(raw);
+        if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10);
+        return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
+      }
+
+      function buildPostUrl(post) {
+        if (post && post.slug) {
+          return `${MAIN_ORIGIN}/?knowledge=post&slug=${encodeURIComponent(post.slug)}`;
+        }
+        return MAIN_ORIGIN;
+      }
+
+      function matchesCategory(post, catId) {
+        if (catId === 'all') return true;
+        return post.type === catId || post.categorySlug === catId;
+      }
+
+      function renderStaticI18n() {
+        const dict = I18N[lang];
+        document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const key = el.getAttribute('data-i18n');
+          if (typeof dict[key] === 'string') el.textContent = dict[key];
+        });
+        document.getElementById('langEn').classList.toggle('lang-active', lang === 'en');
+        document.getElementById('langZh').classList.toggle('lang-active', lang === 'zh');
+        document.getElementById('themeToggle').textContent = theme === 'dark' ? dict.themeToLight : dict.themeToDark;
+      }
+
+      function renderCategories() {
+        const bar = document.getElementById('filterBar');
+        bar.innerHTML = CATEGORIES.map(c => {
+          const count = posts.filter(p => matchesCategory(p, c.id)).length;
+          return `
+            <button type="button" class="${activeCat === c.id ? 'active' : ''}" data-cat="${c.id}">
+              <span>${escapeHtml(c[lang])}</span>
+              <span class="cat-count">${loading ? '·' : count}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderStream() {
+        const dict = I18N[lang];
+        const catName = getCatName(activeCat);
+        const listEl = document.getElementById('zineList');
+        const q = keyword.trim().toLowerCase();
+
+        document.getElementById('searchScope').textContent = catName;
+        document.getElementById('searchInput').placeholder = dict.searchPlaceholder(catName);
+        document.getElementById('searchClear').classList.toggle('visible', q.length > 0);
+
+        if (loading) {
+          document.getElementById('streamCount').textContent = '';
+          listEl.innerHTML = `<div class="status-state">${escapeHtml(dict.loading)}</div>`;
+          return;
+        }
+
+        if (loadError) {
+          document.getElementById('streamCount').textContent = '';
+          listEl.innerHTML = `
+            <div class="status-state">
+              <div>${escapeHtml(dict.loadError)}</div>
+              <button type="button" class="retry-btn" id="retryBtn">${escapeHtml(dict.retry)}</button>
+            </div>
+          `;
+          document.getElementById('retryBtn').addEventListener('click', loadAllPosts);
+          return;
+        }
+
+        const inCategory = posts.filter(p => matchesCategory(p, activeCat));
+        const matched = q
+          ? inCategory.filter(p => {
+              const tagsText = Array.isArray(p.tags)
+                ? p.tags.map(t => (typeof t === 'string' ? t : t?.name || '')).join(' ')
+                : '';
+              const hay = `${p.title || ''} ${p.summary || ''} ${p.category || ''} ${tagsText}`.toLowerCase();
+              return hay.includes(q);
+            })
+          : inCategory;
+
+        document.getElementById('streamCount').textContent = dict.countText(matched.length, inCategory.length);
+
+        if (!matched.length) {
+          const msg = q ? dict.emptySearch(catName, keyword.trim()) : dict.emptyInCategory(catName);
+          listEl.innerHTML = `<div class="status-state">${escapeHtml(msg)}</div>`;
+          return;
+        }
+
+        const totalCount = matched.length;
+        listEl.innerHTML = matched.map((p, idx) => {
+          const issueNo = String(totalCount - idx).padStart(2, '0');
+          const catText = getCatName(p.type || 'article');
+          const dateText = formatDate(p.publishedAt || p.createdAt);
+          const minsText = dict.readMinutes(p.readingTimeMinutes);
+          const href = buildPostUrl(p);
+          return `
+            <a class="entry" href="${escapeHtml(href)}">
+              <div class="entry-num">${issueNo}</div>
+              <div>
+                <div class="entry-cat">
+                  <span>${escapeHtml(catText)}</span>
+                  ${p.isPinned ? `<span class="entry-pinned">· ${escapeHtml(dict.pinned)}</span>` : ''}
+                </div>
+                <h2 class="entry-title">${escapeHtml(p.title || 'Untitled')}</h2>
+                ${p.summary ? `<p class="entry-excerpt">${escapeHtml(p.summary)}</p>` : ''}
+              </div>
+              <div class="entry-aside">
+                <span>${escapeHtml(dateText)}</span>
+                <span class="meta-sub">${escapeHtml(minsText)}</span>
+              </div>
+            </a>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderStaticI18n();
+        renderCategories();
+        renderStream();
+      }
+
+      async function loadAllPosts() {
+        loading = true;
+        loadError = false;
+        renderAll();
+        try {
+          const collected = [];
+          let page = 1;
+          let totalPages = 1;
+          while (page <= totalPages && page <= 10) {
+            const url = `${API_BASE}?page=${page}&pageSize=${PAGE_SIZE}&sort=latest`;
+            const res = await fetch(url, { headers: { Accept: 'application/json' } });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const payload = await res.json();
+            const items = payload?.data?.items;
+            if (!Array.isArray(items)) throw new Error('Invalid payload');
+            collected.push(...items);
+            totalPages = Number(payload?.data?.pagination?.totalPages) || 1;
+            page += 1;
+          }
+          posts = collected;
+          loading = false;
+          renderAll();
+        } catch (err) {
+          console.error('Failed to load catalog:', err);
+          loading = false;
+          loadError = true;
+          renderAll();
+        }
+      }
+
+      document.getElementById('filterBar').addEventListener('click', e => {
+        const btn = e.target.closest('button[data-cat]');
+        if (!btn) return;
+        activeCat = btn.dataset.cat;
+        renderCategories();
+        renderStream();
+      });
+
+      const searchInput = document.getElementById('searchInput');
+      searchInput.addEventListener('input', e => {
+        keyword = e.target.value;
+        renderStream();
+      });
+      document.getElementById('searchClear').addEventListener('click', () => {
+        keyword = '';
+        searchInput.value = '';
+        searchInput.focus();
+        renderStream();
+      });
+      window.addEventListener('keydown', e => {
+        if (e.key === '/' && document.activeElement !== searchInput) {
+          e.preventDefault();
+          searchInput.focus();
+        } else if (e.key === 'Escape' && document.activeElement === searchInput) {
+          keyword = '';
+          searchInput.value = '';
+          renderStream();
+        }
+      });
+
+      document.getElementById('langToggle').addEventListener('click', () => {
+        lang = lang === 'en' ? 'zh' : 'en';
+        writePref('read-lang', lang);
+        renderAll();
+      });
+
+      document.getElementById('themeToggle').addEventListener('click', () => {
+        theme = theme === 'dark' ? 'light' : 'dark';
+        writePref('read-theme', theme);
+        document.documentElement.dataset.theme = theme;
+        renderStaticI18n();
+      });
+
+      renderAll();
+      loadAllPosts();
+    }());
+  </script>
+</body>
+</html>
