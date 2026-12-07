@@ -8,20 +8,23 @@
   <link rel="icon" href="https://lilinzheng.top/favicon.ico" type="image/x-icon" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://lilinzheng.top/assets/vendor/katex/katex.min.css" />
   <style>
     :root,
     html[data-theme="dark"] {
       --bg: #161513;
-      --bg-surface: #1E1C19;
-      --bg-code: #11100E;
+      --bg-surface: #1D1B18;
+      --bg-code: #100F0D;
+      --bg-math: rgba(230, 224, 212, 0.025);
       --ink: #E6E0D4;
+      --ink-strong: #F2EDE3;
       --ink-soft: #968E82;
       --ink-faint: rgba(230, 224, 212, 0.28);
       --moss: #8AA88F;
       --clay: #C9866A;
-      --hairline: rgba(230, 224, 212, 0.12);
+      --hairline: rgba(230, 224, 212, 0.11);
+      --hairline-strong: rgba(230, 224, 212, 0.22);
       --serif: "Noto Serif SC", "Songti SC", "STSong", serif;
       --en: "Cormorant Garamond", Georgia, serif;
       --mono: "JetBrains Mono", ui-monospace, monospace;
@@ -30,13 +33,16 @@
     html[data-theme="light"] {
       --bg: #F8F5EE;
       --bg-surface: #EFEAE0;
-      --bg-code: #23201D;
+      --bg-code: #201E1B;
+      --bg-math: rgba(42, 38, 34, 0.03);
       --ink: #2A2622;
+      --ink-strong: #171512;
       --ink-soft: #756E65;
-      --ink-faint: rgba(42, 38, 34, 0.32);
+      --ink-faint: rgba(42, 38, 34, 0.3);
       --moss: #3B5241;
       --clay: #A45D43;
       --hairline: rgba(42, 38, 34, 0.12);
+      --hairline-strong: rgba(42, 38, 34, 0.24);
     }
 
     * { box-sizing: border-box; }
@@ -50,11 +56,24 @@
       transition: background 0.25s ease, color 0.25s ease;
     }
 
+    /* Hairline Reading Progress Thread */
+    .read-thread {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0%;
+      height: 1.5px;
+      background: var(--moss);
+      z-index: 120;
+      transition: width 0.08s linear;
+    }
+
     /* Standalone Free HTML Mode */
     body.is-standalone {
       overflow: hidden;
       height: 100vh;
     }
+    body.is-standalone .read-thread,
     body.is-standalone .zine-top,
     body.is-standalone .article-shell,
     body.is-standalone .guestbook,
@@ -68,9 +87,7 @@
       z-index: 50;
       background: var(--bg);
     }
-    body.is-standalone .standalone-stage {
-      display: block;
-    }
+    body.is-standalone .standalone-stage { display: block; }
     .standalone-stage iframe.article-layout-frame {
       width: 100%;
       height: 100%;
@@ -78,11 +95,11 @@
       display: block;
     }
 
-    /* Quiet Header */
+    /* Quiet Header — Exact continuity with Catalog */
     .zine-top {
       max-width: 1100px;
       margin: 0 auto;
-      padding: 40px 40px 24px;
+      padding: 36px 40px 24px;
       display: flex;
       justify-content: space-between;
       align-items: baseline;
@@ -96,10 +113,10 @@
       align-items: baseline;
       gap: 14px;
     }
-    .zine-brand .cn { font-size: 18px; font-weight: 600; letter-spacing: 0.2em; }
-    .zine-brand .en { font-family: var(--en); font-style: italic; font-size: 18px; color: var(--ink-soft); }
-    .zine-right { display: flex; align-items: baseline; gap: 32px; flex-wrap: wrap; }
-    .zine-links { display: flex; gap: 28px; font-size: 13px; letter-spacing: 0.12em; align-items: baseline; }
+    .zine-brand .cn { font-size: 17px; font-weight: 600; letter-spacing: 0.2em; }
+    .zine-brand .en { font-family: var(--en); font-style: italic; font-size: 17px; color: var(--ink-soft); }
+    .zine-right { display: flex; align-items: baseline; gap: 28px; flex-wrap: wrap; }
+    .zine-links { display: flex; gap: 26px; font-size: 13px; letter-spacing: 0.12em; align-items: baseline; }
     .zine-links a,
     .zine-controls button {
       background: none; border: none; padding: 0; font-family: inherit; font-size: inherit;
@@ -125,43 +142,124 @@
     .article-shell {
       max-width: 1100px;
       margin: 0 auto;
-      padding: 24px 40px 96px;
+      padding: 28px 40px 104px;
     }
 
-    .article-head {
-      max-width: 720px;
-      margin: 24px auto 56px;
-      padding-bottom: 36px;
+    /* Asymmetric Editorial Default Stage */
+    .stage {
+      display: grid;
+      grid-template-columns: 184px minmax(0, 700px) 1fr;
+      gap: 0 56px;
+      align-items: start;
+    }
+
+    .article-rail {
+      position: sticky;
+      top: 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 40px;
+    }
+    .vertical-spine {
+      writing-mode: vertical-rl;
+      font-size: 12px;
+      letter-spacing: 0.3em;
+      color: var(--ink-soft);
+      border-right: 1px solid var(--hairline);
+      padding-right: 16px;
+      height: 268px;
+      white-space: nowrap;
+      display: flex;
+      justify-content: space-between;
+    }
+    .vertical-spine strong { color: var(--moss); font-weight: 400; }
+
+    .ambient-chapters {
+      opacity: 0.42;
+      transition: opacity 0.25s ease;
+    }
+    .ambient-chapters:hover { opacity: 1; }
+    .ambient-chapters[hidden] { display: none; }
+    .ambient-label {
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-faint);
+      margin-bottom: 14px;
+    }
+    .chapter-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .chapter-list a {
+      display: flex;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink-soft);
+      font-size: 12.5px;
+      line-height: 1.5;
+      letter-spacing: 0.03em;
+      transition: color 0.18s;
+    }
+    .chapter-list a .c-no {
+      font-family: var(--en);
+      font-style: italic;
+      font-size: 13px;
+      color: var(--ink-faint);
+      flex-shrink: 0;
+    }
+    .chapter-list a.active,
+    .chapter-list a:hover { color: var(--ink); }
+    .chapter-list a.active .c-no { color: var(--moss); }
+
+    /* Opening Header Spread */
+    .article-opening {
+      padding-bottom: 38px;
+      margin-bottom: 42px;
       border-bottom: 1px solid var(--hairline);
     }
-    .article-kicker {
+    .opening-meta {
       display: flex;
-      align-items: center;
+      align-items: baseline;
       gap: 14px;
       font-size: 12px;
-      letter-spacing: 0.2em;
+      letter-spacing: 0.18em;
       text-transform: uppercase;
       color: var(--moss);
-      margin-bottom: 20px;
+      margin-bottom: 22px;
       flex-wrap: wrap;
     }
-    .article-kicker .sep { color: var(--ink-faint); }
-    .article-kicker .date { font-family: var(--en); letter-spacing: 0.06em; text-transform: none; color: var(--ink-soft); font-size: 14px; }
+    .opening-meta .dot { color: var(--ink-faint); }
+    .opening-meta .en-meta {
+      font-family: var(--en);
+      font-style: italic;
+      font-size: 14.5px;
+      letter-spacing: 0.04em;
+      text-transform: none;
+      color: var(--ink-soft);
+    }
     .article-title {
-      margin: 0 0 22px;
-      font-size: clamp(28px, 4vw, 42px);
+      margin: 0 0 14px;
+      font-size: clamp(28px, 3.6vw, 40px);
       font-weight: 400;
       line-height: 1.38;
       letter-spacing: 0.03em;
+      color: var(--ink-strong);
     }
-    .article-summary {
-      margin: 0 0 20px;
-      font-size: 15.5px;
-      line-height: 1.95;
-      color: var(--ink-soft);
+    .article-subtitle {
+      margin: 0 0 24px;
+      font-size: clamp(17px, 2vw, 21px);
       font-weight: 300;
+      line-height: 1.6;
+      letter-spacing: 0.04em;
+      color: var(--ink-soft);
     }
-    .article-meta-bar {
+    .opening-byline {
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -171,6 +269,8 @@
       font-size: 11.5px;
       color: var(--ink-soft);
       letter-spacing: 0.06em;
+      padding-top: 18px;
+      border-top: 1px solid var(--hairline);
     }
     .article-tags { display: flex; gap: 12px; flex-wrap: wrap; }
     .article-tags span { color: var(--ink-soft); }
@@ -179,16 +279,203 @@
     .article-cover {
       display: block;
       width: 100%;
-      max-height: 460px;
+      max-height: 440px;
       object-fit: cover;
-      margin: 0 auto 48px;
+      margin: 0 0 42px;
     }
 
-    /* Custom Layout Stage */
-    .custom-stage {
-      width: 100%;
-      margin: 0 auto;
+    /* Typography — Crafted for Chinese Technical + Math Monograph */
+    .prose {
+      font-size: 16.5px;
+      line-height: 2.08;
+      letter-spacing: 0.03em;
+      font-weight: 300;
+      color: var(--ink);
+      overflow-wrap: anywhere;
     }
+    .prose p { margin: 0 0 26px; }
+    .prose strong { font-weight: 600; color: var(--ink-strong); }
+    .prose hr { border: none; height: 1px; background: var(--hairline); margin: 52px 0; }
+    .prose h1, .prose h2, .prose h3, .prose h4 {
+      color: var(--ink-strong);
+      line-height: 1.45;
+      letter-spacing: 0.04em;
+    }
+    .prose h2 {
+      margin: 64px 0 24px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
+      font-size: 22px;
+      font-weight: 600;
+      position: relative;
+      padding-left: 20px;
+    }
+    .prose h2::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 12px;
+      width: 7px;
+      height: 7px;
+      background: var(--moss);
+      transform: rotate(45deg);
+    }
+    .prose h3 {
+      margin: 38px 0 16px;
+      font-size: 17.5px;
+      font-weight: 600;
+      color: var(--moss);
+    }
+    .prose a {
+      color: var(--moss);
+      text-decoration: none;
+      border-bottom: 1px solid rgba(138, 168, 143, 0.4);
+    }
+    .prose a:hover { border-bottom-color: var(--moss); }
+    .prose blockquote {
+      margin: 34px 0;
+      padding: 18px 24px;
+      background: var(--bg-surface);
+      border-left: 2px solid var(--moss);
+      color: var(--ink-soft);
+    }
+    .prose blockquote p:last-child { margin-bottom: 0; }
+    .prose :not(pre) > code {
+      font-family: var(--mono);
+      font-size: 0.84em;
+      letter-spacing: 0;
+      padding: 2px 6px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--hairline-strong);
+      color: var(--clay);
+    }
+    .prose img {
+      max-width: 100%;
+      height: auto;
+      display: block;
+      margin: 28px auto;
+    }
+    .prose table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 28px 0;
+      font-size: 14.5px;
+      display: block;
+      overflow-x: auto;
+    }
+    .prose th, .prose td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--hairline);
+      text-align: left;
+    }
+    .prose th { color: var(--moss); font-weight: 600; }
+    .prose ul, .prose ol { margin: 0 0 28px; padding-left: 22px; }
+    .prose li { margin-bottom: 12px; padding-left: 4px; }
+    .prose li > ul, .prose li > ol {
+      margin-top: 10px;
+      margin-bottom: 8px;
+      padding-left: 18px;
+      border-left: 1px solid var(--hairline);
+      list-style: none;
+    }
+    .prose li > ul li, .prose li > ol li {
+      color: var(--ink-soft);
+      font-size: 15.5px;
+      margin-bottom: 6px;
+    }
+
+    /* Monograph Equation Plate */
+    .eq-plate {
+      margin: 30px 0;
+      padding: 20px 24px;
+      background: var(--bg-math);
+      border-top: 1px solid var(--hairline);
+      border-bottom: 1px solid var(--hairline);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 16px;
+      overflow-x: auto;
+    }
+    .eq-plate .katex-display { margin: 0 !important; text-align: center; }
+    .eq-plate .eq-no {
+      font-family: var(--en);
+      font-style: italic;
+      font-size: 14px;
+      color: var(--ink-faint);
+      user-select: none;
+    }
+    .katex { font-size: 1.04em; }
+
+    /* Ink Code Plate */
+    .code-plate {
+      margin: 32px 0;
+      background: var(--bg-code);
+      border: 1px solid var(--hairline);
+    }
+    .code-plate-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 18px;
+      border-bottom: 1px solid rgba(230, 224, 212, 0.08);
+      font-family: var(--mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #8E877D;
+    }
+    .code-copy {
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      color: #968E82;
+      cursor: pointer;
+      letter-spacing: 0.1em;
+      transition: color 0.18s;
+    }
+    .code-copy:hover,
+    .code-copy.copied { color: #8AA88F; }
+    .code-plate pre {
+      margin: 0;
+      padding: 22px 20px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13.5px;
+      line-height: 1.85;
+      letter-spacing: 0;
+      color: #E6E0D4;
+    }
+    .hljs-keyword, .hljs-type { color: #D99B78; }
+    .hljs-comment { color: #756E65; font-style: italic; }
+    .hljs-string, .hljs-meta { color: #9FBF86; }
+    .hljs-number, .hljs-literal { color: #D89BAC; }
+    .hljs-title, .hljs-function { color: #8AA88F; }
+
+    /* Post Footer Colophon */
+    .post-colophon {
+      margin-top: 72px;
+      padding-top: 28px;
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      color: var(--ink-soft);
+    }
+    .post-colophon a {
+      color: var(--ink);
+      text-decoration: none;
+      letter-spacing: 0.08em;
+      transition: color 0.18s;
+    }
+    .post-colophon a:hover { color: var(--moss); }
+
+    /* Custom Layout Stage */
+    .custom-stage { width: 100%; margin: 0 auto; }
     .custom-stage.article-layout-viewport {
       width: var(--article-viewport-width, 100vw);
       margin-left: calc(50% - var(--article-viewport-width, 100vw) / 2);
@@ -199,9 +486,8 @@
       border: 0;
       display: block;
     }
-
     .mode-notice {
-      max-width: 720px;
+      max-width: 700px;
       margin: 0 auto 28px;
       padding: 12px 16px;
       border: 1px solid var(--hairline);
@@ -225,122 +511,13 @@
     }
     .mode-notice button:hover { border-color: var(--moss); color: var(--moss); }
 
-    /* Prose Body */
-    .book-body {
-      max-width: 720px;
-      margin: 0 auto;
-      font-size: 16.5px;
-      line-height: 2.1;
-      letter-spacing: 0.03em;
-      font-weight: 300;
-      overflow-wrap: anywhere;
-    }
-    .book-body p { margin: 0 0 26px; }
-    .book-body h1, .book-body h2, .book-body h3, .book-body h4 {
-      font-weight: 600;
-      color: var(--ink);
-      letter-spacing: 0.04em;
-      line-height: 1.45;
-    }
-    .book-body h2 {
-      margin: 56px 0 22px;
-      font-size: 22px;
-      position: relative;
-      padding-left: 18px;
-    }
-    .book-body h2::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 11px;
-      width: 6px;
-      height: 6px;
-      background: var(--moss);
-      transform: rotate(45deg);
-    }
-    .book-body h3 { margin: 40px 0 16px; font-size: 18.5px; }
-    .book-body a {
-      color: var(--moss);
-      text-decoration: none;
-      border-bottom: 1px solid rgba(138, 168, 143, 0.4);
-    }
-    .book-body a:hover { border-bottom-color: var(--moss); }
-    .book-body blockquote {
-      margin: 34px 0;
-      padding: 18px 24px;
-      background: var(--bg-surface);
-      border-left: 2px solid var(--moss);
-      color: var(--ink-soft);
-    }
-    .book-body blockquote p:last-child { margin-bottom: 0; }
-    .book-body pre {
-      margin: 32px 0;
-      background: var(--bg-code);
-      color: #EAE4D9;
-      padding: 20px 22px;
-      overflow-x: auto;
-      font-family: var(--mono);
-      font-size: 13.5px;
-      line-height: 1.8;
-      letter-spacing: 0;
-      border: 1px solid var(--hairline);
-    }
-    .book-body code {
-      font-family: var(--mono);
-      font-size: 0.88em;
-      letter-spacing: 0;
-    }
-    .book-body :not(pre) > code {
-      background: var(--bg-surface);
-      padding: 2px 6px;
-      color: var(--clay);
-    }
-    .book-body img {
-      max-width: 100%;
-      height: auto;
-      display: block;
-      margin: 28px auto;
-    }
-    .book-body table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 28px 0;
-      font-size: 14.5px;
-      display: block;
-      overflow-x: auto;
-    }
-    .book-body th, .book-body td {
-      padding: 10px 14px;
-      border-bottom: 1px solid var(--hairline);
-      text-align: left;
-    }
-    .book-body th { color: var(--moss); font-weight: 600; }
-    .book-body hr {
-      border: none;
-      border-top: 1px solid var(--hairline);
-      margin: 44px 0;
-    }
-    .book-body ul, .book-body ol {
-      padding-left: 24px;
-      margin: 0 0 26px;
-    }
-    .book-body li { margin-bottom: 8px; }
-    .hljs-keyword, .hljs-type { color: #D99B78; }
-    .hljs-comment { color: #7C776E; font-style: italic; }
-    .hljs-string, .hljs-meta { color: #9FBF86; }
-    .hljs-number, .hljs-literal { color: #D89BAC; }
-    .hljs-title, .hljs-function { color: #8AA88F; }
-
-    /* Guestbook Comments Band */
+    /* Fold-out Guestbook Comments Band */
     .guestbook {
       background: var(--bg-surface);
       border-top: 1px solid var(--hairline);
-      padding: 76px 40px 128px;
+      padding: 80px 40px 128px;
     }
-    .guestbook-inner {
-      max-width: 720px;
-      margin: 0 auto;
-    }
+    .guestbook-inner { max-width: 700px; margin: 0 auto; }
     .guestbook-head {
       display: flex;
       justify-content: space-between;
@@ -351,18 +528,8 @@
       gap: 16px;
       flex-wrap: wrap;
     }
-    .guestbook-head h3 {
-      margin: 0;
-      font-size: 20px;
-      font-weight: 400;
-      letter-spacing: 0.14em;
-    }
-    .guestbook-head span {
-      font-family: var(--en);
-      font-style: italic;
-      font-size: 15px;
-      color: var(--ink-soft);
-    }
+    .guestbook-head h3 { margin: 0; font-size: 19px; font-weight: 400; letter-spacing: 0.14em; }
+    .guestbook-head span { font-family: var(--en); font-style: italic; font-size: 15px; color: var(--ink-soft); }
     .comment-note {
       display: flex;
       justify-content: space-between;
@@ -385,48 +552,24 @@
       border-bottom: 1px solid transparent;
     }
     .comment-note a:hover { border-bottom-color: var(--moss); }
-
-    .note-entry {
-      padding: 24px 0;
-      border-bottom: 1px solid var(--hairline);
-    }
-    .note-meta {
-      display: flex;
-      align-items: baseline;
-      gap: 12px;
-      margin-bottom: 10px;
-      font-size: 13px;
-    }
-    .note-name { font-weight: 600; letter-spacing: 0.04em; color: var(--ink); }
-    .note-tag { font-family: var(--mono); font-size: 10.5px; color: var(--clay); letter-spacing: 0.08em; }
+    .note-entry { padding: 24px 0; border-bottom: 1px solid var(--hairline); }
+    .note-meta { display: flex; align-items: baseline; gap: 12px; margin-bottom: 10px; font-size: 13px; }
+    .note-name { font-weight: 600; color: var(--ink); }
+    .note-tag { font-family: var(--mono); font-size: 10px; color: var(--clay); letter-spacing: 0.1em; }
     .note-date { margin-left: auto; font-family: var(--en); font-size: 13.5px; color: var(--ink-soft); }
-    .note-text {
-      margin: 0;
-      font-size: 15px;
-      line-height: 1.9;
-      color: var(--ink);
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .note-replies {
-      margin-top: 16px;
-      margin-left: 22px;
-      padding-left: 20px;
-      border-left: 1px solid rgba(138, 168, 143, 0.35);
-    }
-    .note-replies .note-entry {
-      padding: 14px 0 0;
-      border-bottom: none;
-    }
+    .note-text { margin: 0; font-size: 15px; line-height: 1.9; color: var(--ink); white-space: pre-wrap; word-break: break-word; }
+    .note-replies { margin-top: 16px; margin-left: 22px; padding-left: 20px; border-left: 1px solid rgba(138, 168, 143, 0.35); }
+    .note-replies .note-entry { padding: 14px 0 0; border-bottom: none; }
 
-    /* Corner TOC Drawer */
+    /* Mobile Corner TOC Drawer */
     .corner-toc {
       position: fixed;
-      left: 28px;
-      bottom: 24px;
+      left: 20px;
+      bottom: 20px;
       z-index: 60;
+      display: none;
     }
-    .corner-toc[hidden] { display: none; }
+    .corner-toc[hidden] { display: none !important; }
     .corner-toc-btn {
       background: var(--bg);
       border: 1px solid var(--hairline);
@@ -437,7 +580,6 @@
       color: var(--ink-soft);
       cursor: pointer;
     }
-    .corner-toc-btn:hover { color: var(--ink); border-color: var(--moss); }
     .corner-toc-panel {
       display: none;
       margin-bottom: 10px;
@@ -457,7 +599,6 @@
       font-size: 13px;
       line-height: 1.5;
     }
-    .corner-toc-panel a.sub { padding-left: 14px; font-size: 12px; }
     .corner-toc-panel a:hover { color: var(--moss); }
 
     /* Standalone Floating Tools */
@@ -510,7 +651,7 @@
     .standalone-trigger:hover { border-color: #8AA88F; color: #8AA88F; }
 
     .status-state {
-      max-width: 720px;
+      max-width: 700px;
       margin: 48px auto;
       padding: 64px 0;
       text-align: center;
@@ -521,15 +662,19 @@
       border-bottom: 1px solid var(--hairline);
     }
 
-    @media (max-width: 860px) {
-      .zine-top { padding: 28px 20px 16px; }
+    @media (max-width: 960px) {
+      .zine-top { padding: 26px 20px 16px; }
       .article-shell { padding: 16px 20px 80px; }
+      .stage { grid-template-columns: 1fr; }
+      .article-rail { display: none; }
+      .corner-toc { display: block; }
       .guestbook { padding: 56px 20px 96px; }
-      .corner-toc { left: 16px; bottom: 16px; }
     }
   </style>
 </head>
 <body>
+  <div class="read-thread" id="readThread"></div>
+
   <header class="zine-top">
     <a href="/" class="zine-brand">
       <span class="cn" data-i18n="brandMain">Zhen Codes</span>
@@ -538,7 +683,7 @@
     <div class="zine-right">
       <nav class="zine-links">
         <a href="/" data-i18n="navCatalog">← Catalog</a>
-        <a href="https://lilinzheng.top/?knowledge=archives" data-i18n="navArchive">Archive</a>
+        <a href="#guestbook" data-i18n="navNotes">Notes</a>
         <a href="https://lilinzheng.top" data-i18n="navMain">Main Site</a>
       </nav>
       <div class="zine-controls">
@@ -564,8 +709,8 @@
         <span id="commentsCount">0 notes</span>
       </div>
       <div class="comment-note">
-        <span data-i18n="commentHint">Want to post a comment or reply? Open this article on the main site to join the discussion.</span>
-        <a id="mainPostLink" href="https://lilinzheng.top" target="_blank" rel="noopener noreferrer" data-i18n="openOnMain">Open on Main Site ↗</a>
+        <span data-i18n="commentHint">Want to leave a comment or reply? Open this article on the main site.</span>
+        <a id="mainPostLink" href="https://lilinzheng.top" target="_blank" rel="noopener noreferrer" data-i18n="openOnMain">Discuss on Main Site ↗</a>
       </div>
       <div id="commentsList"></div>
     </div>
@@ -597,7 +742,7 @@
         en: {
           brandMain: 'Zhen Codes',
           navCatalog: '← Catalog',
-          navArchive: 'Archive',
+          navNotes: 'Notes',
           navMain: 'Main Site',
           themeToLight: 'Day',
           themeToDark: 'Night',
@@ -605,6 +750,8 @@
           missingSlug: 'No article specified. Return to the catalog to choose one.',
           notFound: 'This article could not be found or is not published.',
           loadFailed: 'Unable to load this article right now.',
+          sectionsLabel: 'Sections',
+          backCatalog: '← Return to Catalog',
           commentsTitle: 'Reader Notes',
           commentHint: 'Want to leave a comment or reply? Open this article on the main site.',
           openOnMain: 'Discuss on Main Site ↗',
@@ -617,7 +764,7 @@
           disableJs: 'Disable Page JS',
           enableJs: 'Enable Page JS',
           customNotice: 'Viewing custom article layout in isolated sandbox.',
-          fallbackNotice: 'Viewing plain default layout (custom design paused).',
+          fallbackNotice: 'Viewing monograph default layout (custom page paused).',
           authorBadge: 'AUTHOR',
           readMinutes: (m) => m ? `${m} min read` : '',
           catNames: {
@@ -631,7 +778,7 @@
         zh: {
           brandMain: '臻写代码',
           navCatalog: '← 总目',
-          navArchive: '归档',
+          navNotes: '留言',
           navMain: '返回主站',
           themeToLight: '昼纸',
           themeToDark: '墨夜',
@@ -639,6 +786,8 @@
           missingSlug: '未指定文章，请返回总目选择篇目。',
           notFound: '文章不存在或尚未发布。',
           loadFailed: '暂时无法载入这篇文章。',
+          sectionsLabel: '章节索引',
+          backCatalog: '← 返回读本总目',
           commentsTitle: '折页留言簿',
           commentHint: '想发表评论或参与回复？可前往主站对应文章参与讨论。',
           openOnMain: '前往主站评论 ↗',
@@ -685,6 +834,7 @@
       let forceDefault = false;
       let allowCustomJs = true;
       let layoutCleanup = null;
+      let activeHeadings = [];
 
       document.documentElement.dataset.theme = theme;
 
@@ -703,13 +853,21 @@
         if (Number.isNaN(d.getTime())) return String(raw).slice(0, 10);
         return d.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
       }
+      function formatSpineDate(raw) {
+        const d = raw ? new Date(raw) : new Date();
+        if (Number.isNaN(d.getTime())) return 'VOL · 2026';
+        const mon = d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
+        return `${mon} · ${d.getFullYear()}`;
+      }
       function resolveAssetUrl(raw) {
         if (!raw) return '';
-        try {
-          return new URL(raw, MAIN_ORIGIN + '/').href;
-        } catch {
-          return raw;
-        }
+        try { return new URL(raw, MAIN_ORIGIN + '/').href; } catch { return raw; }
+      }
+      function splitTitle(rawTitle) {
+        const title = String(rawTitle || 'Untitled').trim();
+        const match = title.match(/^(.{4,}?)(?:：|:\s+)(.{4,})$/);
+        if (match) return { main: match[1].trim(), sub: match[2].trim() };
+        return { main: title, sub: '' };
       }
 
       function renderStaticI18n() {
@@ -730,31 +888,11 @@
           try { layoutCleanup(); } catch {}
           layoutCleanup = null;
         }
+        activeHeadings = [];
         document.body.classList.remove('is-standalone');
         document.getElementById('standaloneStage').replaceChildren();
         document.getElementById('standaloneTools').hidden = true;
         document.getElementById('standaloneTools').classList.remove('open');
-      }
-
-      function buildToc(container) {
-        const headings = Array.from(container.querySelectorAll('h2, h3'));
-        const toc = document.getElementById('cornerToc');
-        const panel = document.getElementById('tocPanel');
-        if (headings.length < 2) {
-          toc.hidden = true;
-          return;
-        }
-        panel.innerHTML = '';
-        headings.forEach((h, i) => {
-          if (!h.id) h.id = 'sec-' + (i + 1);
-          const a = document.createElement('a');
-          a.href = '#' + h.id;
-          a.textContent = h.textContent.trim();
-          if (h.tagName === 'H3') a.className = 'sub';
-          a.addEventListener('click', () => toc.classList.remove('open'));
-          panel.appendChild(a);
-        });
-        toc.hidden = false;
       }
 
       function fixRelativeMedia(container) {
@@ -764,18 +902,99 @@
         });
       }
 
+      function buildChapterNavigation(container) {
+        const headings = Array.from(container.querySelectorAll('h2'));
+        activeHeadings = headings;
+        const railWrap = document.getElementById('ambientChapters');
+        const railList = document.getElementById('chapterList');
+        const mobileToc = document.getElementById('cornerToc');
+        const mobilePanel = document.getElementById('tocPanel');
+
+        if (headings.length < 2) {
+          if (railWrap) railWrap.hidden = true;
+          mobileToc.hidden = true;
+          return;
+        }
+        if (railWrap) railWrap.hidden = false;
+        if (railList) railList.innerHTML = '';
+        mobilePanel.innerHTML = '';
+
+        headings.forEach((h, i) => {
+          if (!h.id) h.id = 'sec-' + (i + 1);
+          const cleanTitle = h.textContent.trim().replace(/^[一二三四五六七八九十0-9]+[、.\s]+/, '');
+          const no = String(i + 1).padStart(2, '0');
+
+          if (railList) {
+            const li = document.createElement('li');
+            const a = document.createElement('a');
+            a.href = '#' + h.id;
+            if (i === 0) a.className = 'active';
+            a.innerHTML = `<span class="c-no">${no}</span><span>${esc(cleanTitle)}</span>`;
+            li.appendChild(a);
+            railList.appendChild(li);
+          }
+
+          const ma = document.createElement('a');
+          ma.href = '#' + h.id;
+          ma.textContent = `${no} · ${cleanTitle}`;
+          ma.addEventListener('click', () => mobileToc.classList.remove('open'));
+          mobilePanel.appendChild(ma);
+        });
+        mobileToc.hidden = false;
+      }
+
+      function upgradeCodePlates(container) {
+        container.querySelectorAll('pre').forEach(pre => {
+          if (pre.closest('.code-plate')) return;
+          const code = pre.querySelector('code');
+          const langMatch = (code?.className || '').match(/language-([\w+-]+)/);
+          const langLabel = langMatch ? langMatch[1].toUpperCase() : 'CODE';
+          if (code && window.hljs) {
+            try { window.hljs.highlightElement(code); } catch {}
+          }
+          const plate = document.createElement('div');
+          plate.className = 'code-plate';
+          const head = document.createElement('div');
+          head.className = 'code-plate-head';
+          head.innerHTML = `<span>${esc(langLabel)}</span><button type="button" class="code-copy">COPY</button>`;
+          head.querySelector('.code-copy').addEventListener('click', (e) => {
+            const btn = e.currentTarget;
+            navigator.clipboard?.writeText(code?.textContent || '').catch(() => {});
+            btn.textContent = 'COPIED';
+            btn.classList.add('copied');
+            setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 1500);
+          });
+          pre.replaceWith(plate);
+          plate.append(head, pre);
+        });
+      }
+
+      function upgradeEquationPlates(container) {
+        let eqCounter = 0;
+        container.querySelectorAll('.katex-display').forEach(disp => {
+          if (disp.closest('.eq-plate')) return;
+          eqCounter += 1;
+          const plate = document.createElement('div');
+          plate.className = 'eq-plate';
+          const num = document.createElement('span');
+          num.className = 'eq-no';
+          num.textContent = `(${eqCounter})`;
+          const parent = disp.parentNode;
+          if (!parent) return;
+          parent.insertBefore(plate, disp);
+          plate.append(disp, num);
+        });
+      }
+
       async function enhanceDefaultBody(container) {
         fixRelativeMedia(container);
         if (container.querySelector('pre code')) {
           try {
             await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-libraries.bundle.js');
-            if (window.hljs) {
-              container.querySelectorAll('pre code').forEach(block => {
-                try { window.hljs.highlightElement(block); } catch {}
-              });
-            }
           } catch {}
         }
+        upgradeCodePlates(container);
+
         const text = container.textContent || '';
         if (/\\[\[(]|\$/.test(text)) {
           try {
@@ -794,36 +1013,8 @@
             }
           } catch {}
         }
-        buildToc(container);
-      }
-
-      function buildHeaderHtml(post) {
-        const dict = I18N[lang];
-        const catText = dict.catNames[post.type] || post.category || 'Article';
-        const dateText = formatDate(post.publishedAt || post.createdAt);
-        const minsText = dict.readMinutes(post.readingTimeMinutes);
-        const tags = Array.isArray(post.tags)
-          ? post.tags.map(t => typeof t === 'string' ? t : t?.name || '').filter(Boolean)
-          : [];
-        const coverHtml = post.coverUrl
-          ? `<img class="article-cover" src="${esc(resolveAssetUrl(post.coverUrl))}" alt="" />`
-          : '';
-        return `
-          <header class="article-head">
-            <div class="article-kicker">
-              <span>${esc(catText)}</span>
-              ${dateText ? `<span class="sep">·</span><span class="date">${esc(dateText)}</span>` : ''}
-              ${minsText ? `<span class="sep">·</span><span class="date">${esc(minsText)}</span>` : ''}
-            </div>
-            <h1 class="article-title">${esc(post.title || 'Untitled')}</h1>
-            ${post.summary ? `<p class="article-summary">${esc(post.summary)}</p>` : ''}
-            <div class="article-meta-bar">
-              <span>${esc(post.author || 'Zhen')}</span>
-              <div class="article-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
-            </div>
-          </header>
-          ${coverHtml}
-        `;
+        upgradeEquationPlates(container);
+        buildChapterNavigation(container);
       }
 
       async function renderPost() {
@@ -834,8 +1025,7 @@
         const dict = I18N[lang];
         const shell = document.getElementById('articleShell');
         const guestbook = document.getElementById('guestbook');
-        const toc = document.getElementById('cornerToc');
-        toc.hidden = true;
+        document.getElementById('cornerToc').hidden = true;
 
         const design = currentPost.articleLayout;
         const hasCustom = design && (design.mode === 'custom' || design.mode === 'free');
@@ -913,7 +1103,20 @@
           }
         }
 
-        // Mode 3: Default Editorial Zine Reading
+        // Mode 3: Monograph Default Editorial Template
+        const { main: mainTitle, sub: subTitle } = splitTitle(currentPost.title);
+        const catText = currentPost.category || dict.catNames[currentPost.type] || 'Article';
+        const dateText = formatDate(currentPost.publishedAt || currentPost.createdAt);
+        const minsText = dict.readMinutes(currentPost.readingTimeMinutes);
+        const postIdNum = currentPost.sourceId ?? currentPost.id ?? '';
+        const spineNo = postIdNum ? `MONOGRAPH · ${postIdNum}` : 'MONOGRAPH';
+        const spineDate = formatSpineDate(currentPost.publishedAt || currentPost.createdAt);
+        const tags = Array.isArray(currentPost.tags)
+          ? currentPost.tags.map(t => typeof t === 'string' ? t : t?.name || '').filter(Boolean)
+          : [];
+        const coverHtml = currentPost.coverUrl
+          ? `<img class="article-cover" src="${esc(resolveAssetUrl(currentPost.coverUrl))}" alt="" />`
+          : '';
         const restoreBar = hasCustom ? `
           <div class="mode-notice">
             <span>${esc(dict.fallbackNotice)}</span>
@@ -923,7 +1126,44 @@
           </div>
         ` : '';
 
-        shell.innerHTML = `${restoreBar}${buildHeaderHtml(currentPost)}<article class="book-body" id="bookBody"></article>`;
+        shell.innerHTML = `
+          ${restoreBar}
+          <div class="stage">
+            <aside class="article-rail">
+              <div class="vertical-spine">
+                <strong>${esc(spineNo)}</strong>
+                <span>${esc(spineDate)}</span>
+              </div>
+              <div class="ambient-chapters" id="ambientChapters" hidden>
+                <div class="ambient-label">${esc(dict.sectionsLabel)}</div>
+                <ol class="chapter-list" id="chapterList"></ol>
+              </div>
+            </aside>
+
+            <article>
+              <header class="article-opening">
+                <div class="opening-meta">
+                  <span>${esc(catText)}</span>
+                  ${dateText ? `<span class="dot">·</span><span class="en-meta">${esc(dateText)}</span>` : ''}
+                  ${minsText ? `<span class="dot">·</span><span class="en-meta">${esc(minsText)}</span>` : ''}
+                </div>
+                <h1 class="article-title">${esc(mainTitle)}</h1>
+                ${subTitle ? `<p class="article-subtitle">${esc(subTitle)}</p>` : (currentPost.summary && currentPost.summary.length > 16 ? `<p class="article-subtitle">${esc(currentPost.summary)}</p>` : '')}
+                <div class="opening-byline">
+                  <span>BY ${esc(String(currentPost.author || 'LILINZHENG').toUpperCase())}${postIdNum ? ` · ARTICLE #${esc(postIdNum)}` : ''}</span>
+                  <div class="article-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
+                </div>
+              </header>
+              ${coverHtml}
+              <div class="prose" id="proseRoot"></div>
+              <footer class="post-colophon">
+                <a href="/">${esc(dict.backCatalog)}</a>
+                <span style="font-family:var(--en);font-style:italic">CC BY 4.0 · Zhen Codes</span>
+              </footer>
+            </article>
+          </div>
+        `;
+
         if (hasCustom) {
           document.getElementById('restoreCustomBtn').addEventListener('click', () => {
             forceDefault = false;
@@ -931,7 +1171,7 @@
           });
         }
 
-        const bodyEl = document.getElementById('bookBody');
+        const bodyEl = document.getElementById('proseRoot');
         const markdownSource = currentPost.contentMarkdown || currentPost.content || '';
         if (hasCustom && design.mode === 'free' && !markdownSource.trim() && window.KnowledgeArticleLayout?.articleHtmlText) {
           bodyEl.textContent = window.KnowledgeArticleLayout.articleHtmlText(design.html || '');
@@ -1031,7 +1271,7 @@
         }
       }
 
-      // Shared reader identity (matches GPT's /api/me Cookie check)
+      // Shared reader identity (/api/me Cookie)
       const account = document.getElementById('readerAccount');
       async function refreshIdentity() {
         try {
@@ -1054,12 +1294,27 @@
         account.hidden = true;
       }
 
+      // Scroll progress thread + active chapter highlight
+      window.addEventListener('scroll', () => {
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+        document.getElementById('readThread').style.width = pct.toFixed(2) + '%';
+
+        if (!activeHeadings.length) return;
+        let activeIdx = 0;
+        activeHeadings.forEach((h, i) => {
+          if (h.getBoundingClientRect().top <= 140) activeIdx = i;
+        });
+        document.querySelectorAll('#chapterList a').forEach((a, i) => {
+          a.classList.toggle('active', i === activeIdx);
+        });
+      }, { passive: true });
+
       document.getElementById('langToggle').addEventListener('click', () => {
         lang = lang === 'en' ? 'zh' : 'en';
         writePref('read-lang', lang);
         renderStaticI18n();
-        if (currentPost) {
-          if (document.body.classList.contains('is-standalone')) return;
+        if (currentPost && !document.body.classList.contains('is-standalone')) {
           renderPost();
         }
       });
@@ -1088,6 +1343,9 @@
       });
 
       window.addEventListener('pageshow', refreshIdentity);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') refreshIdentity();
+      });
       refreshIdentity();
       loadArticle();
     }());
