@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('read-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (_) {}
+    }());
+  </script>
   <title>Reading · Zhen Codes</title>
   <meta name="description" content="Article reading room for Zhen Codes." />
   <link rel="icon" href="https://lilinzheng.top/favicon.ico" type="image/x-icon" />
@@ -45,6 +53,10 @@
       --hairline-strong: rgba(42, 38, 34, 0.24);
     }
 
+    @view-transition {
+      navigation: auto;
+    }
+
     * { box-sizing: border-box; }
     html { scroll-behavior: smooth; }
     html, body {
@@ -56,7 +68,7 @@
       transition: background 0.25s ease, color 0.25s ease;
     }
 
-    /* Hairline Reading Progress Thread */
+    /* Hairline Reading & Loading Progress Thread */
     .read-thread {
       position: fixed;
       top: 0;
@@ -65,7 +77,83 @@
       height: 1.5px;
       background: var(--moss);
       z-index: 120;
-      transition: width 0.08s linear;
+      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .read-thread.is-loading {
+      width: 76%;
+      opacity: 1;
+    }
+
+    /* Gentle Editorial Reveal */
+    @keyframes proseReveal {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .prose-reveal {
+      animation: proseReveal 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Subtle Breathing Ink Line while body fetches under pre-rendered title */
+    .body-loading-veil {
+      padding: 28px 0 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .ink-breathe {
+      position: relative;
+      height: 1px;
+      width: 100%;
+      background: var(--hairline);
+      overflow: hidden;
+    }
+    .ink-breathe::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 34%;
+      background: linear-gradient(90deg, transparent, var(--moss), transparent);
+      animation: inkSweep 1.3s ease-in-out infinite;
+    }
+    @keyframes inkSweep {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(360%); }
+    }
+    .body-loading-caption {
+      font-family: var(--en);
+      font-style: italic;
+      font-size: 14px;
+      color: var(--ink-soft);
+      letter-spacing: 0.04em;
+    }
+
+    /* Standalone Free HTML Curtain (prevents iframe white flash) */
+    .standalone-curtain {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 260ms ease;
+    }
+    .standalone-curtain.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .standalone-curtain .ink-breathe {
+      width: 180px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .read-thread, .standalone-curtain { transition: none; }
+      .prose-reveal { animation: none; }
+      .ink-breathe::after { animation: none; width: 100%; opacity: 0.45; }
     }
 
     /* Standalone Free HTML Mode */
@@ -701,6 +789,10 @@
   </main>
 
   <div class="standalone-stage" id="standaloneStage"></div>
+  <div class="standalone-curtain" id="standaloneCurtain" aria-hidden="true">
+    <div class="ink-breathe"></div>
+    <span class="body-loading-caption" id="curtainCaption">Preparing standalone page…</span>
+  </div>
 
   <section class="guestbook" id="guestbook" hidden>
     <div class="guestbook-inner">
@@ -1017,117 +1109,56 @@
         buildChapterNavigation(container);
       }
 
-      async function renderPost() {
-        if (!currentPost) return;
-        cleanupLayout();
-        renderStaticI18n();
+      let isLoadingArticle = false;
 
+      function setLoadingThread(active) {
+        isLoadingArticle = active;
+        const thread = document.getElementById('readThread');
+        if (!thread) return;
+        if (active) {
+          thread.style.width = '';
+          thread.classList.add('is-loading');
+        } else {
+          thread.classList.remove('is-loading');
+          thread.style.width = '100%';
+          setTimeout(() => {
+            if (!isLoadingArticle && window.scrollY < 4) thread.style.width = '0%';
+          }, 260);
+        }
+      }
+
+      function readNavPreview(slug) {
+        try {
+          const raw = sessionStorage.getItem('read-nav-preview');
+          if (!raw) return null;
+          const data = JSON.parse(raw);
+          if (!data || data.slug !== slug) return null;
+          if (Date.now() - Number(data.ts || 0) > 15000) return null;
+          return data;
+        } catch {
+          return null;
+        }
+      }
+
+      function renderOpeningShell(post, bodyHtml, options = {}) {
         const dict = I18N[lang];
-        const shell = document.getElementById('articleShell');
-        const guestbook = document.getElementById('guestbook');
-        document.getElementById('cornerToc').hidden = true;
-
-        const design = currentPost.articleLayout;
-        const hasCustom = design && (design.mode === 'custom' || design.mode === 'free');
-        const normalizedPost = {
-          ...currentPost,
-          coverUrl: currentPost.coverUrl ? resolveAssetUrl(currentPost.coverUrl) : ''
-        };
-
-        document.title = `${currentPost.title || 'Article'} · Zhen Codes`;
-        document.getElementById('mainPostLink').href =
-          `${MAIN_ORIGIN}/?knowledge=post&slug=${encodeURIComponent(currentPost.slug)}`;
-
-        // Mode 1: Fully Free HTML (Standalone Full Viewport Sandbox)
-        if (hasCustom && design.mode === 'free' && !forceDefault) {
-          try {
-            await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-layout.bundle.js');
-            if (window.KnowledgeArticleLayout?.mount) {
-              document.body.classList.add('is-standalone');
-              guestbook.hidden = true;
-              const stage = document.getElementById('standaloneStage');
-              document.getElementById('standaloneTools').hidden = false;
-              layoutCleanup = await window.KnowledgeArticleLayout.mount(stage, {
-                design,
-                post: normalizedPost,
-                scripts: allowCustomJs,
-                standalone: true,
-                assetOrigin: MAIN_ORIGIN
-              });
-              return;
-            }
-          } catch (err) {
-            console.warn('Standalone layout fallback:', err);
-          }
-        }
-
-        // Mode 2: Custom Layout inside Read Shell
-        if (hasCustom && design.mode === 'custom' && !forceDefault) {
-          try {
-            await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-layout.bundle.js');
-            if (window.KnowledgeArticleLayout?.mount) {
-              shell.innerHTML = `
-                <div class="mode-notice">
-                  <span>${esc(dict.customNotice)}</span>
-                  <div class="mode-notice-actions">
-                    <button type="button" id="inlineToggleJs">${esc(allowCustomJs ? dict.disableJs : dict.enableJs)}</button>
-                    <button type="button" id="inlineDefaultBtn">${esc(dict.defaultReading)}</button>
-                  </div>
-                </div>
-                <div class="custom-stage" id="customStage"></div>
-              `;
-              document.getElementById('inlineToggleJs').addEventListener('click', () => {
-                allowCustomJs = !allowCustomJs;
-                renderPost();
-              });
-              document.getElementById('inlineDefaultBtn').addEventListener('click', () => {
-                forceDefault = true;
-                renderPost();
-              });
-              guestbook.hidden = false;
-              layoutCleanup = await window.KnowledgeArticleLayout.mount(
-                document.getElementById('customStage'),
-                {
-                  design,
-                  post: normalizedPost,
-                  scripts: allowCustomJs,
-                  standalone: false,
-                  assetOrigin: MAIN_ORIGIN
-                }
-              );
-              renderComments();
-              return;
-            }
-          } catch (err) {
-            console.warn('Custom layout fallback:', err);
-          }
-        }
-
-        // Mode 3: Monograph Default Editorial Template
-        const { main: mainTitle, sub: subTitle } = splitTitle(currentPost.title);
-        const catText = currentPost.category || dict.catNames[currentPost.type] || 'Article';
-        const dateText = formatDate(currentPost.publishedAt || currentPost.createdAt);
-        const minsText = dict.readMinutes(currentPost.readingTimeMinutes);
-        const postIdNum = currentPost.sourceId ?? currentPost.id ?? '';
+        const { main: mainTitle, sub: subTitle } = splitTitle(post.title);
+        const catText = post.category || dict.catNames[post.type] || 'Article';
+        const dateText = formatDate(post.publishedAt || post.createdAt);
+        const minsText = dict.readMinutes(post.readingTimeMinutes);
+        const postIdNum = post.sourceId ?? post.id ?? '';
         const spineNo = postIdNum ? `MONOGRAPH · ${postIdNum}` : 'MONOGRAPH';
-        const spineDate = formatSpineDate(currentPost.publishedAt || currentPost.createdAt);
-        const tags = Array.isArray(currentPost.tags)
-          ? currentPost.tags.map(t => typeof t === 'string' ? t : t?.name || '').filter(Boolean)
+        const spineDate = formatSpineDate(post.publishedAt || post.createdAt);
+        const tags = Array.isArray(post.tags)
+          ? post.tags.map(t => typeof t === 'string' ? t : t?.name || '').filter(Boolean)
           : [];
-        const coverHtml = currentPost.coverUrl
-          ? `<img class="article-cover" src="${esc(resolveAssetUrl(currentPost.coverUrl))}" alt="" />`
+        const coverHtml = post.coverUrl
+          ? `<img class="article-cover" src="${esc(resolveAssetUrl(post.coverUrl))}" alt="" />`
           : '';
-        const restoreBar = hasCustom ? `
-          <div class="mode-notice">
-            <span>${esc(dict.fallbackNotice)}</span>
-            <div class="mode-notice-actions">
-              <button type="button" id="restoreCustomBtn">${esc(dict.restoreCustom)}</button>
-            </div>
-          </div>
-        ` : '';
+        const subtitleText = subTitle || (post.summary && post.summary.length > 16 ? post.summary : '');
 
-        shell.innerHTML = `
-          ${restoreBar}
+        return `
+          ${options.restoreBar || ''}
           <div class="stage">
             <aside class="article-rail">
               <div class="vertical-spine">
@@ -1148,21 +1179,134 @@
                   ${minsText ? `<span class="dot">·</span><span class="en-meta">${esc(minsText)}</span>` : ''}
                 </div>
                 <h1 class="article-title">${esc(mainTitle)}</h1>
-                ${subTitle ? `<p class="article-subtitle">${esc(subTitle)}</p>` : (currentPost.summary && currentPost.summary.length > 16 ? `<p class="article-subtitle">${esc(currentPost.summary)}</p>` : '')}
+                ${subtitleText ? `<p class="article-subtitle">${esc(subtitleText)}</p>` : ''}
                 <div class="opening-byline">
-                  <span>BY ${esc(String(currentPost.author || 'LILINZHENG').toUpperCase())}${postIdNum ? ` · ARTICLE #${esc(postIdNum)}` : ''}</span>
+                  <span>BY ${esc(String(post.author || 'LILINZHENG').toUpperCase())}${postIdNum ? ` · ARTICLE #${esc(postIdNum)}` : ''}</span>
                   <div class="article-tags">${tags.map(t => `<span>${esc(t)}</span>`).join('')}</div>
                 </div>
               </header>
               ${coverHtml}
-              <div class="prose" id="proseRoot"></div>
-              <footer class="post-colophon">
-                <a href="/">${esc(dict.backCatalog)}</a>
-                <span style="font-family:var(--en);font-style:italic">CC BY 4.0 · Zhen Codes</span>
-              </footer>
+              ${bodyHtml}
+              ${options.showColophon ? `
+                <footer class="post-colophon">
+                  <a href="/">${esc(dict.backCatalog)}</a>
+                  <span style="font-family:var(--en);font-style:italic">CC BY 4.0 · Zhen Codes</span>
+                </footer>
+              ` : ''}
             </article>
           </div>
         `;
+      }
+
+      async function renderPost() {
+        if (!currentPost) return;
+        cleanupLayout();
+        renderStaticI18n();
+
+        const dict = I18N[lang];
+        const shell = document.getElementById('articleShell');
+        const guestbook = document.getElementById('guestbook');
+        const curtain = document.getElementById('standaloneCurtain');
+        document.getElementById('cornerToc').hidden = true;
+
+        const design = currentPost.articleLayout;
+        const hasCustom = design && (design.mode === 'custom' || design.mode === 'free');
+        const normalizedPost = {
+          ...currentPost,
+          coverUrl: currentPost.coverUrl ? resolveAssetUrl(currentPost.coverUrl) : ''
+        };
+
+        document.title = `${currentPost.title || 'Article'} · Zhen Codes`;
+        document.getElementById('mainPostLink').href =
+          `${MAIN_ORIGIN}/?knowledge=post&slug=${encodeURIComponent(currentPost.slug)}`;
+
+        // Mode 1: Fully Free HTML (Standalone Full Viewport Sandbox + Curtain)
+        if (hasCustom && design.mode === 'free' && !forceDefault) {
+          try {
+            curtain.classList.add('is-visible');
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-layout.bundle.js');
+            if (window.KnowledgeArticleLayout?.mount) {
+              document.body.classList.add('is-standalone');
+              guestbook.hidden = true;
+              const stage = document.getElementById('standaloneStage');
+              document.getElementById('standaloneTools').hidden = false;
+              layoutCleanup = await window.KnowledgeArticleLayout.mount(stage, {
+                design,
+                post: normalizedPost,
+                scripts: allowCustomJs,
+                standalone: true,
+                waitUntilReady: true,
+                assetOrigin: MAIN_ORIGIN
+              });
+              setLoadingThread(false);
+              requestAnimationFrame(() => curtain.classList.remove('is-visible'));
+              return;
+            }
+            curtain.classList.remove('is-visible');
+          } catch (err) {
+            curtain.classList.remove('is-visible');
+            console.warn('Standalone layout fallback:', err);
+          }
+        }
+
+        // Mode 2: Custom Layout inside Read Shell
+        if (hasCustom && design.mode === 'custom' && !forceDefault) {
+          try {
+            await loadScript(MAIN_ORIGIN + '/assets/vendor/knowledge/article-layout.bundle.js');
+            if (window.KnowledgeArticleLayout?.mount) {
+              shell.innerHTML = `
+                <div class="mode-notice">
+                  <span>${esc(dict.customNotice)}</span>
+                  <div class="mode-notice-actions">
+                    <button type="button" id="inlineToggleJs">${esc(allowCustomJs ? dict.disableJs : dict.enableJs)}</button>
+                    <button type="button" id="inlineDefaultBtn">${esc(dict.defaultReading)}</button>
+                  </div>
+                </div>
+                <div class="custom-stage prose-reveal" id="customStage"></div>
+              `;
+              document.getElementById('inlineToggleJs').addEventListener('click', () => {
+                allowCustomJs = !allowCustomJs;
+                renderPost();
+              });
+              document.getElementById('inlineDefaultBtn').addEventListener('click', () => {
+                forceDefault = true;
+                renderPost();
+              });
+              guestbook.hidden = false;
+              layoutCleanup = await window.KnowledgeArticleLayout.mount(
+                document.getElementById('customStage'),
+                {
+                  design,
+                  post: normalizedPost,
+                  scripts: allowCustomJs,
+                  standalone: false,
+                  assetOrigin: MAIN_ORIGIN
+                }
+              );
+              setLoadingThread(false);
+              renderComments();
+              return;
+            }
+          } catch (err) {
+            console.warn('Custom layout fallback:', err);
+          }
+        }
+
+        // Mode 3: Monograph Default Editorial Template
+        const restoreBar = hasCustom ? `
+          <div class="mode-notice">
+            <span>${esc(dict.fallbackNotice)}</span>
+            <div class="mode-notice-actions">
+              <button type="button" id="restoreCustomBtn">${esc(dict.restoreCustom)}</button>
+            </div>
+          </div>
+        ` : '';
+
+        shell.innerHTML = renderOpeningShell(
+          currentPost,
+          '<div class="prose prose-reveal" id="proseRoot"></div>',
+          { restoreBar, showColophon: true }
+        );
 
         if (hasCustom) {
           document.getElementById('restoreCustomBtn').addEventListener('click', () => {
@@ -1186,6 +1330,7 @@
         guestbook.hidden = false;
         renderComments();
         await enhanceDefaultBody(bodyEl);
+        setLoadingThread(false);
       }
 
       function countComments(tree) {
@@ -1249,12 +1394,26 @@
           shell.innerHTML = `<div class="status-state">${esc(dict.missingSlug)}</div>`;
           return;
         }
-        shell.innerHTML = `<div class="status-state">${esc(dict.loading)}</div>`;
+
+        setLoadingThread(true);
+        const preview = readNavPreview(slug);
+        if (preview) {
+          document.title = `${preview.title || 'Article'} · Zhen Codes`;
+          shell.innerHTML = renderOpeningShell(
+            preview,
+            `<div class="body-loading-veil"><div class="ink-breathe"></div><span class="body-loading-caption">${esc(dict.loading)}</span></div>`,
+            { showColophon: false }
+          );
+        } else {
+          shell.innerHTML = `<div class="status-state"><div class="ink-breathe" style="max-width:220px;margin:0 auto 18px"></div><div>${esc(dict.loading)}</div></div>`;
+        }
+
         try {
           const res = await fetch(`${MAIN_ORIGIN}/api/knowledge/posts/${encodeURIComponent(slug)}`, {
             headers: { Accept: 'application/json' }
           });
           if (res.status === 404) {
+            setLoadingThread(false);
             shell.innerHTML = `<div class="status-state">${esc(dict.notFound)}</div>`;
             return;
           }
@@ -1266,6 +1425,7 @@
           await renderPost();
           loadComments(post);
         } catch (err) {
+          setLoadingThread(false);
           console.error('Failed to load article:', err);
           shell.innerHTML = `<div class="status-state">${esc(dict.loadFailed)}</div>`;
         }
@@ -1296,6 +1456,7 @@
 
       // Scroll progress thread + active chapter highlight
       window.addEventListener('scroll', () => {
+        if (isLoadingArticle) return;
         const max = document.documentElement.scrollHeight - window.innerHeight;
         const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
         document.getElementById('readThread').style.width = pct.toFixed(2) + '%';

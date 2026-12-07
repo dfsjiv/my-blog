@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('read-theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (_) {}
+    }());
+  </script>
   <title>Zhen Codes · Read Edition</title>
   <meta name="description" content="Dedicated reading catalog for Zhen Codes — algorithms, engineering notes, projects, and essays." />
   <link rel="canonical" href="https://read.lilinzheng.top/" />
@@ -37,6 +45,10 @@
       --hairline: rgba(42, 38, 34, 0.12);
     }
 
+    @view-transition {
+      navigation: auto;
+    }
+
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -45,6 +57,27 @@
       font-family: var(--serif);
       -webkit-font-smoothing: antialiased;
       transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    .nav-thread {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 0%;
+      height: 1.5px;
+      background: var(--moss);
+      z-index: 120;
+      opacity: 0;
+      pointer-events: none;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+    .nav-thread.is-active {
+      width: 72%;
+      opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nav-thread { transition: none; }
     }
 
     .page {
@@ -423,6 +456,7 @@
   </style>
 </head>
 <body>
+  <div class="nav-thread" id="navThread" aria-hidden="true"></div>
   <div class="page">
     <header class="zine-top">
       <a href="/" class="zine-brand">
@@ -675,7 +709,7 @@
           const minsText = dict.readMinutes(p.readingTimeMinutes);
           const href = buildPostUrl(p);
           return `
-            <a class="entry" href="${escapeHtml(href)}">
+            <a class="entry" href="${escapeHtml(href)}" data-slug="${escapeHtml(p.slug || '')}">
               <div class="entry-num">${issueNo}</div>
               <div>
                 <div class="entry-cat">
@@ -797,7 +831,40 @@
         if (name) expiryTimer = setTimeout(refreshIdentity, remaining);
       }
 
-      window.addEventListener('pageshow', refreshIdentity);
+      document.getElementById('zineList').addEventListener('click', e => {
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+        const link = e.target.closest('a.entry[data-slug]');
+        if (!link) return;
+        const slug = link.getAttribute('data-slug');
+        const post = posts.find(p => p.slug === slug);
+        if (post) {
+          try {
+            sessionStorage.setItem('read-nav-preview', JSON.stringify({
+              ts: Date.now(),
+              slug: post.slug,
+              id: post.id,
+              sourceId: post.sourceId,
+              title: post.title,
+              summary: post.summary,
+              type: post.type,
+              category: post.category,
+              author: post.author,
+              publishedAt: post.publishedAt,
+              createdAt: post.createdAt,
+              readingTimeMinutes: post.readingTimeMinutes,
+              tags: post.tags
+            }));
+          } catch (_) {}
+        }
+        const thread = document.getElementById('navThread');
+        if (thread) thread.classList.add('is-active');
+      });
+
+      window.addEventListener('pageshow', () => {
+        const thread = document.getElementById('navThread');
+        if (thread) thread.classList.remove('is-active');
+        refreshIdentity();
+      });
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') refreshIdentity();
       });
